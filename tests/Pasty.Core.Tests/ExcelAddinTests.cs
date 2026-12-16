@@ -155,3 +155,21 @@ public class TipGapTests
         Assert.Equal(TimeSpan.FromDays(1), TipEngine.ChosenGap(new PastySettings { TipGapMinutes = 99999 }));
     }
 }
+
+public class OfficeTipsWaitForTheirAppTests
+{
+    private static Tip? Next(string? currentApp, string signal) =>
+        new TipEngine(new TipBook(null)).Next(new PastySettings { TipsEnabled = true, WordAddin = true, ExcelAddin = true },
+            new TipInputs(SystemSnapshot.Unknown, new UsageStats(0, 0, 0, currentApp, TimeSpan.Zero, [signal]),
+                new DateTime(2026, 12, 16, 9, 0, 0), TipOs.Windows));
+
+    [Fact]
+    public void An_excel_tip_waits_for_a_spreadsheet_and_a_word_tip_for_writing()
+    {
+        Assert.Null(Next("writing", ExcelSignals.NoFreeze));          // Excel closed, now in Word
+        Assert.NotNull(Next("spreadsheet", ExcelSignals.NoFreeze));
+        Assert.Null(Next("spreadsheet", WordSignals.Letter));
+        Assert.NotNull(Next("writing", WordSignals.Letter));
+        Assert.NotNull(Next(null, ExcelSignals.NoFreeze));            // app awareness off: unknown, don't hold back
+    }
+}

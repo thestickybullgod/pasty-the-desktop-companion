@@ -62,7 +62,11 @@ function startPasty(addin) {
         scanning = true;
         try {
             const found = await addin.read();
-            if (found) current = found;
+            if (found) {
+                current = found;
+                // Labels that no longer apply leave the pane, and are sent afresh if they come back.
+                for (const label of [...listed]) if (!found.includes(label)) { unlist(label); sentAt.delete(label); }
+            }
             showProblem(null);
             // Re-sent while it still applies, so a Pasty that restarted, or one holding tips back
             // for a while, still knows.
@@ -158,12 +162,21 @@ function startPasty(addin) {
         note.textContent = `Couldn't read this ${addin.app === "Word" ? "document" : "sheet"}: ${code}${error.message ?? error}${where}`;
     }
 
+    function unlist(label) {
+        listed.delete(label);
+        document.querySelector(`#noticed li[data-label="${label}"]`)?.remove();
+        const list = document.getElementById("noticed");
+        if (list && !list.children.length)
+            list.innerHTML = `<li class="muted">Nothing right now. Keep ${addin.app === "Word" ? "writing" : "working"}!</li>`;
+    }
+
     function showNoticed(label) {
         const list = document.getElementById("noticed");
         if (!list || listed.has(label)) return;
         listed.add(label);
         if (list.querySelector(".muted")) list.innerHTML = "";
         const item = document.createElement("li");
+        item.dataset.label = label;
         item.textContent = `${addin.labels[label] ?? label} (${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;
         list.prepend(item);
     }

@@ -27,7 +27,7 @@ public static class ExcelSignals
 
     private static TipRule Rule(string id, TimeSpan cooldown, string text, string howIKnew) =>
         new("tip-" + id, TipGroup.Office, TipOs.Any, cooldown,
-            i => i.Usage.OfficeSignals?.Contains(id) == true,
+            i => i.Usage.OfficeSignals?.Contains(id) == true && OfficeSignals.InApp(i, Context.AppClassifier.Spreadsheet),
             _ => text,
             _ => Source + howIKnew + OnlyLabel,
             Reaction: PastyReaction.Smug);
@@ -62,6 +62,13 @@ public static class ExcelSignals
 public static class OfficeSignals
 {
     public static bool IsAllowed(string? signal) => WordSignals.IsAllowed(signal) || ExcelSignals.IsAllowed(signal);
+
+    /// <summary>
+    /// A Word or Excel tip waits until that kind of app is in front, so a label sent just before Excel closed
+    /// can't produce an Excel tip in Word. Unknown (app awareness off): don't hold it back.
+    /// </summary>
+    public static bool InApp(TipInputs inputs, string category) =>
+        inputs.Usage.CurrentApp is not { } app || string.Equals(app, category, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A label counts only while its own add-in is switched on (and tips are on).</summary>
     public static bool IsSwitchedOn(string signal, Settings.PastySettings settings) =>

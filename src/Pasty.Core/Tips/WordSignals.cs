@@ -29,7 +29,7 @@ public static class WordSignals
 
     private static TipRule Rule(string id, TimeSpan cooldown, string text, string howIKnew, PastyReaction reaction = PastyReaction.Smug) =>
         new("tip-" + id, TipGroup.Office, TipOs.Any, cooldown,
-            i => i.Usage.OfficeSignals?.Contains(id) == true,
+            i => i.Usage.OfficeSignals?.Contains(id) == true && OfficeSignals.InApp(i, Context.AppClassifier.Writing),
             _ => text,
             _ => Source + howIKnew + OnlyLabel,
             Reaction: reaction);

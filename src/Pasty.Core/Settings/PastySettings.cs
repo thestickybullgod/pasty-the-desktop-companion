@@ -103,8 +103,13 @@ public sealed class PastySettings
     /// never numbers or formulas. Off by default; only matters when tips are on.
     /// </summary>
     public bool ExcelAddin { get; set; }
-    /// <summary>At most this many tips a day.</summary>
+    /// <summary>At most this many tips a day; 0 (or less) means no daily limit. The gaps between tips still apply.</summary>
     public int TipsPerDay { get; set; } = 3;
+    /// <summary>
+    /// At least this many minutes between tips (5 to 1,440). Pasty doubles it on its own while tips keep being
+    /// waved away. Word and Excel tips use the shorter of this and 10 minutes.
+    /// </summary>
+    public int TipGapMinutes { get; set; } = 90;
 
     public bool IsObservingPaused(DateTime now) => ObservingPausedUntil is { } until && now < until;
 

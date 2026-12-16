@@ -72,7 +72,12 @@ public partial class SettingsWindow : Window
             [new Choice("", "Off"), .. GlobalHotkey.PausePresets.Select(p => new Choice(p, p))]);
         PauseHotkeyChoice.IsEnabled = OperatingSystem.IsWindows();
         Bind(TipsPerDayChoice, _draft.TipsPerDay, v => _draft.TipsPerDay = (int)v,
-            new Choice(1, "1 a day"), new Choice(3, "Up to 3 a day"), new Choice(5, "Up to 5 a day"));
+            [.. new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20 }.Select(n => new Choice(n, n == 1 ? "1 a day" : $"Up to {n} a day")),
+             new Choice(0, "Unlimited")]);
+        Bind(TipGapChoice, _draft.TipGapMinutes, v => _draft.TipGapMinutes = (int)v,
+            new Choice(10, "10 minutes"), new Choice(15, "15 minutes"), new Choice(30, "30 minutes"), new Choice(45, "45 minutes"),
+            new Choice(60, "1 hour"), new Choice(90, "1½ hours"), new Choice(120, "2 hours"), new Choice(180, "3 hours"),
+            new Choice(240, "4 hours"));
         Bind(MotionChoice, _draft.Motion, v => _draft.Motion = (MotionPreference)v,
             new Choice(MotionPreference.Auto, "Follow system"), new Choice(MotionPreference.Reduced, "Reduced"),
             new Choice(MotionPreference.Full, "Full"));

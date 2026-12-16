@@ -108,3 +108,49 @@ public class OfficeBridgeInstanceTests
         Assert.Equal(12, OfficeBridgePolicy.Instance.Length);
     }
 }
+
+public class TipsPerDayTests
+{
+    [Fact]
+    public void Zero_means_no_daily_limit_but_the_gap_still_applies()
+    {
+        var day = new DateTime(2026, 12, 15, 8, 0, 0);
+        var engine = new TipEngine(new TipBook(null));
+        var settings = new PastySettings { TipsEnabled = true, WordAddin = true, TipsPerDay = 0 };
+        var signals = new[] { WordSignals.Letter, WordSignals.Table, WordSignals.TrackChanges, WordSignals.FakeHeadings, WordSignals.ManualPageBreaks };
+        var shown = 0;
+        for (var at = day; at < day.AddHours(2); at = at.AddMinutes(1))
+            if (engine.Next(settings, new TipInputs(SystemSnapshot.Unknown, UsageStats.None with { OfficeSignals = signals }, at, TipOs.Windows)) is { } tip)
+            {
+                engine.Shown(tip, at);
+                engine.Engaged();
+                shown++;
+            }
+        Assert.Equal(5, shown);   // all five, more than the default 3, each 10 minutes apart
+    }
+}
+
+public class TipGapTests
+{
+    private static readonly DateTime Now = new(2026, 12, 15, 9, 0, 0);
+    private static TipInputs Startup(DateTime at) => new(SystemSnapshot.Unknown with { StartupAppCount = 12, Uptime = TimeSpan.FromDays(20) }, UsageStats.None, at, TipOs.Windows);
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(240)]
+    public void The_chosen_time_between_tips_is_kept(int minutes)
+    {
+        var engine = new TipEngine(new TipBook(null));
+        var settings = new PastySettings { TipsEnabled = true, TipGapMinutes = minutes };
+        engine.Shown(engine.Next(settings, Startup(Now))!, Now);
+        Assert.Null(engine.Next(settings, Startup(Now.AddMinutes(minutes - 1))));
+        Assert.NotNull(engine.Next(settings, Startup(Now.AddMinutes(minutes))));
+    }
+
+    [Fact]
+    public void Silly_values_are_clamped()
+    {
+        Assert.Equal(TimeSpan.FromMinutes(5), TipEngine.ChosenGap(new PastySettings { TipGapMinutes = 0 }));
+        Assert.Equal(TimeSpan.FromDays(1), TipEngine.ChosenGap(new PastySettings { TipGapMinutes = 99999 }));
+    }
+}

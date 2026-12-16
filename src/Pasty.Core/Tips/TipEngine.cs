@@ -104,15 +104,19 @@ public sealed class TipEngine
             | (settings.TipsHabits ? TipGroup.Habits : 0)
             | (settings.WordAddin || settings.ExcelAddin ? TipGroup.Office : 0);
 
-    /// <summary>The current gap between tips: doubles for each tip waved away past the first couple.</summary>
-    public TimeSpan CurrentGap
+    /// <summary>The current gap between tips at the default spacing.</summary>
+    public TimeSpan CurrentGap => GapFor(BaseGap);
+
+    /// <summary>The chosen time between tips, kept between 5 minutes and a day.</summary>
+    public static TimeSpan ChosenGap(PastySettings settings) =>
+        TimeSpan.FromMinutes(Math.Clamp(settings.TipGapMinutes, 5, 24 * 60));
+
+    /// <summary>The current gap: the chosen one, doubling for each tip waved away past the first couple.</summary>
+    public TimeSpan GapFor(TimeSpan chosen)
     {
-        get
-        {
-            var extra = Math.Max(0, _book.Data.IgnoredInARow - PatienceBeforeBackoff);
-            var gap = BaseGap * Math.Pow(2, Math.Min(extra, 8));
-            return gap > MaxGap ? MaxGap : gap;
-        }
+        var extra = Math.Max(0, _book.Data.IgnoredInARow - PatienceBeforeBackoff);
+        var gap = chosen * Math.Pow(2, Math.Min(extra, 8));
+        return gap > MaxGap ? MaxGap : gap;
     }
 
     public int ShownToday(DateTime now) => _book.Data.RecentShows.Count(t => t.Date == now.Date);
@@ -125,11 +129,12 @@ public sealed class TipEngine
 
         var now = inputs.Now;
         var data = _book.Data;
-        var perDay = Math.Max(1, settings.TipsPerDay);
+        var perDay = settings.TipsPerDay <= 0 ? int.MaxValue : settings.TipsPerDay;   // 0: unlimited
         var sinceLast = data.RecentShows.Count > 0 ? now - data.RecentShows.Max() : TimeSpan.MaxValue;
         var officeShownToday = data.LastShown.Count(s => s.Value.Date == now.Date && _rules.Any(r => r.Id == s.Key && r.Group == TipGroup.Office));
-        var generalOpen = ShownToday(now) - officeShownToday < perDay && sinceLast >= CurrentGap;
-        var officeOpen = officeShownToday < perDay && sinceLast >= OfficeGap;
+        var chosen = ChosenGap(settings);
+        var generalOpen = ShownToday(now) - officeShownToday < perDay && sinceLast >= GapFor(chosen);
+        var officeOpen = officeShownToday < perDay && sinceLast >= (chosen < OfficeGap ? chosen : OfficeGap);
         if (!generalOpen && !officeOpen) return null;
 
         foreach (var rule in _rules)

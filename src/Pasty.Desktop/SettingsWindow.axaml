@@ -303,9 +303,17 @@
                             <TextBlock Classes="icon" Text="🔢" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Classes="title" Text="Tips per day" />
-                                <TextBlock Classes="desc" Text="The most Pasty will suggest in a day. If you keep waving tips away, Pasty waits longer between them on its own." />
+                                <TextBlock Classes="desc" Text="The most Pasty will suggest in a day. Even on Unlimited, tips are spaced out by the time below." />
                             </StackPanel>
                             <ComboBox x:Name="TipsPerDayChoice" Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </Grid></Border>
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="⏱" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="Time between tips" />
+                                <TextBlock Classes="desc" Text="The least time Pasty leaves between one tip and the next. Word and Excel tips can come after 10 minutes, or sooner if you choose. If you keep waving tips away, Pasty waits longer on its own." />
+                            </StackPanel>
+                            <ComboBox x:Name="TipGapChoice" Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="12,0,0,0" />
                         </Grid></Border>
                         <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
                             <TextBlock Classes="icon" Text="🔕" />

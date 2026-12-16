@@ -63,12 +63,14 @@ function startPasty(addin) {
         try {
             const found = await addin.read();
             if (found) current = found;
+            showProblem(null);
             // Re-sent while it still applies, so a Pasty that restarted, or one holding tips back
             // for a while, still knows.
             for (const label of current) await send(label);
         } catch (error) {
             // An API this version of Office lacks, or the document is busy. Try again next time.
             console.debug("Pasty scan skipped:", error);
+            showProblem(error);
         } finally {
             scanning = false;
         }
@@ -139,6 +141,21 @@ function startPasty(addin) {
             ? "Connected to Pasty"
             : `Pasty isn't listening. Start Pasty, then turn on Tips and the ${addin.app} add-in in its settings.`;
         status.className = "status " + (ok ? "ok" : "off");
+    }
+
+    /** Shows why the last look at the document failed (an Office API error), or clears it. */
+    function showProblem(error) {
+        let note = document.getElementById("problem");
+        if (!error) { if (note) note.remove(); return; }
+        if (!note) {
+            note = document.createElement("p");
+            note.id = "problem";
+            note.className = "small muted";
+            document.getElementById("noticed")?.after(note);
+        }
+        const code = error.code ? `${error.code}: ` : "";
+        const where = error.debugInfo?.errorLocation ? ` (${error.debugInfo.errorLocation})` : "";
+        note.textContent = `Couldn't read this ${addin.app === "Word" ? "document" : "sheet"}: ${code}${error.message ?? error}${where}`;
     }
 
     function showNoticed(label) {

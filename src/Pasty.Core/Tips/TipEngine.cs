@@ -70,15 +70,26 @@ public sealed class TipEngine
     public const int PatienceBeforeBackoff = 2;
 
     private readonly TipBook _book;
-    private readonly IReadOnlyList<TipRule> _rules;
+    private readonly List<TipRule> _rules;
 
     public TipEngine(TipBook book, IReadOnlyList<TipRule>? rules = null)
     {
         _book = book;
-        _rules = rules ?? TipCatalog.All;
+        _rules = [.. rules ?? TipCatalog.All];
     }
 
     public IReadOnlyList<TipRule> Rules => _rules;
+
+    /// <summary>Adds rules after the existing ones (lower priority). A rule whose id is already present replaces it.</summary>
+    public void AddRules(IEnumerable<TipRule> rules)
+    {
+        foreach (var rule in rules)
+        {
+            var existing = _rules.FindIndex(r => r.Id == rule.Id);
+            if (existing >= 0) _rules[existing] = rule;
+            else _rules.Add(rule);
+        }
+    }
 
     /// <summary>Which signal groups the user allows tips to use.</summary>
     public static TipGroup EnabledGroups(PastySettings settings) =>

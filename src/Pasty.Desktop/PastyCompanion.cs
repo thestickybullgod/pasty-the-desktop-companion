@@ -48,6 +48,8 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     private readonly SystemStateSource _systemState;
     private readonly UsageTracker _usage = new();
     private readonly TipEngine _tips = new(new TipBook(Path.Combine(SettingsStore.DefaultDirectory, "tips.json")));
+    private readonly AppTipLibrary _appTips = new();
+    private bool _firstRunOffer;
     private Tip? _currentTip;
     private bool _tipEngaged;
     private GlobalHotkey? _hotkey;
@@ -144,6 +146,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             {
                 _settings.FirstRunComplete = true;
                 _store.Save(_settings);
+                DispatcherTimer.RunOnce(OfferFirstRunHelp, TimeSpan.FromSeconds(14));
             }
         }, delay);
     }
@@ -164,6 +167,38 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             ? "I'm stuck in a white box! Turn on compositing (Control Center → Windows → General → \"Enable software compositing window manager\") and I'll be see-through."
             : "I'm stuck in a box! Your desktop has no compositor running, so I can't be see-through. Turn on compositing in your window manager's settings.",
             PastyReaction.Surprised), prompted: true);
+    }
+
+    /// <summary>
+    /// The 1997 moment, once: after the first-run hello, offer help the way a certain paperclip would,
+    /// and point at tips (which stay off until the user turns them on).
+    /// </summary>
+    private void OfferFirstRunHelp()
+    {
+        if (!_window.IsVisible || _bubble.IsAsking || _pendingAsk is not null) return;
+        _currentTip = null;
+        _firstRunOffer = true;
+        _lastSpoke = DateTime.Now;
+        _bubble.ShowTip(Character.Format(
+            "It looks like you just installed a desktop companion. Would you like help with that? 📎 "
+            + "Kidding. Mostly. Double-click me to ask things, right-click for options, and if you like, "
+            + "I can suggest tips that fit your computer. They stay off until you say so."),
+            "Show me tips settings", offerHow: false, offerDismissals: false);
+        _window.Avatar.SetState(PastyState.Talking);
+        _window.Avatar.React(PastyReaction.Smug);
+    }
+
+    /// <summary>Plugin entry point: add tips for an app. Bad packs are reported in Settings → Plugins, not thrown.</summary>
+    public void AddAppTips(AppTipPack pack)
+    {
+        try
+        {
+            _appTips.Add(pack);
+        }
+        catch (ArgumentException ex)
+        {
+            _pluginErrors.Add("Tip pack: " + ex.Message);
+        }
     }
 
     /// <summary>Plugin entry point: say something, from any thread.</summary>
@@ -272,14 +307,18 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         return new OpenAICompatibleBrain(provider.ShortName, endpoint, model, key, systemPrompt: prompt);
     }
 
-    public void OpenSettings()
+    public void OpenSettings() => OpenSettings(awareness: false);
+
+    public void OpenSettings(bool awareness)
     {
         if (_settingsWindow is not null)
         {
+            if (awareness) _settingsWindow.ShowAwarenessPage();
             _settingsWindow.Activate();
             return;
         }
         _settingsWindow = new SettingsWindow(this);
+        if (awareness) _settingsWindow.ShowAwarenessPage();
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
         _settingsWindow.Activate();
@@ -316,6 +355,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             return;
         }
         _currentTip = null;   // anything said replaces a tip on screen; that's not the user ignoring it
+        _firstRunOffer = false;
 
         if (_window.Avatar.State == PastyState.Sleeping)
             _window.TrackCursor = true;
@@ -418,6 +458,13 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
 
     private void OnTipResponded(object? sender, TipResponse response)
     {
+        if (_firstRunOffer)
+        {
+            _firstRunOffer = false;
+            _bubble.HideBubble();
+            if (response == TipResponse.Action) OpenSettings(awareness: true);
+            return;
+        }
         if (_currentTip is not { } tip) return;
         var now = DateTime.Now;
         switch (response)
@@ -845,7 +892,11 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
 
     private void LoadPlugins()
     {
-        var plugins = new List<IPastyPlugin> { new BuiltInCommandsPlugin(_personality), _remindersPlugin };
+        var plugins = new List<IPastyPlugin>
+        {
+            new BuiltInCommandsPlugin(_personality, appTips: _appTips, currentApp: () => _activeApp.CurrentCategory),
+            _remindersPlugin,
+        };
         if (_settings.EnableExternalPlugins)
         {
             var result = PluginLoader.LoadFrom(PluginLoader.DefaultDirectory);
@@ -858,6 +909,9 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             try { plugin.Initialize(this); }
             catch (Exception ex) { _pluginErrors.Add($"{plugin.DisplayName}: {ex.Message}"); }
         }
+
+        // After every plugin had its chance to add tip packs: one proactive rule per kind of app.
+        _tips.AddRules(_appTips.Rules());
     }
 
     private void RegisterCompanionCommands()

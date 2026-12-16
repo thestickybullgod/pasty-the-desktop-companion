@@ -31,7 +31,10 @@ character assets are used or redistributed.
   it's observing; click it to pause.
 - 💡 **Tips for your computer** (opt-in): a nearly full drive with Storage Sense off, a restart that's weeks
   overdue, lots of copying with clipboard history off, a long focus stretch with notifications on. A few a
-  day at most, each with a button to the right setting and a "How did you know?" answer.
+  day at most, each with a button to the right setting and a "How did you know?" answer. Stay in Word,
+  Excel, PowerPoint, your editor, terminal, browser, mail or chat app for a while and Pasty may ask, in the
+  grand tradition, "It looks like you're writing something. Want a tip?"
+- 📎 **`/tip`** gives a shortcut for the app you're in, or name one: `/tip excel`, `/tip terminal`.
 - 😴 **Built to run all day**: naps when you're away, hides during full-screen games and presentations,
   snooze from the tray, never repeats a joke within an hour, and throttles its animation frame rate.
 - ⏰ **Reminders**: "remind me in 20 minutes to stretch", `/remind at 3pm call mom`. They survive restarts.
@@ -39,7 +42,7 @@ character assets are used or redistributed.
   keeps its thoughts to itself.
 - ⌨️ **Ask from anywhere** with a global shortcut (Ctrl+Alt+P by default; Windows).
 - 🐢 **Reduced motion**: follows your system's animation setting, or choose it in Settings.
-- 🧩 **Plugins**: drop-in .NET DLLs can add slash commands (opt-in).
+- 🧩 **Plugins**: drop-in .NET DLLs can add slash commands and tip packs for other apps (opt-in).
 - 🪟 **Made for Windows 10 and 11**, with an [experimental Linux build](#linux-experimental).
 
 ## 🎃 Halloween Edition

@@ -33,8 +33,24 @@ public static class AppClassifier
         ["systemsettings"] = Settings, ["mmc"] = Settings, ["regedit"] = Settings, ["taskmgr"] = Settings,
     };
 
-    public static string Classify(string processName) =>
-        Map.TryGetValue(processName.Trim(), out var category) ? category : Other;
+    private static readonly Lock Gate = new();
+
+    public static string Classify(string processName)
+    {
+        lock (Gate) return Map.TryGetValue(processName.Trim(), out var category) ? category : Other;
+    }
+
+    /// <summary>
+    /// Maps an app Pasty doesn't know to a category (used by plugin tip packs). Apps Pasty already
+    /// knows can't be reassigned, so a plugin can't relabel your browser or editor.
+    /// </summary>
+    public static bool TryRegister(string processName, string category)
+    {
+        var name = processName.Trim();
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+        if (name.Length == 0 || string.IsNullOrWhiteSpace(category)) return false;
+        lock (Gate) return Map.TryAdd(name, category.Trim().ToLowerInvariant());
+    }
 }
 
 /// <summary>

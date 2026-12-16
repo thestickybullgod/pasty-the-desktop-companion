@@ -218,11 +218,13 @@ public partial class BubbleWindow : Window
     /// </summary>
     /// <param name="actionLabel">Label for the button that opens the relevant setting, or null for none.</param>
     /// <param name="offerHow">Show "How did you know?" (hidden once it has been answered).</param>
-    public void ShowTip(string text, string? actionLabel, bool offerHow)
+    /// <param name="offerDismissals">Show "Not now" and "Never this tip" (off for one-time offers).</param>
+    public void ShowTip(string text, string? actionLabel, bool offerHow, bool offerDismissals = true)
     {
         TipActionButton.Content = actionLabel;
         TipActionButton.IsVisible = actionLabel is not null;
         TipHowButton.IsVisible = offerHow;
+        TipNotNowButton.IsVisible = TipNeverButton.IsVisible = offerDismissals;
         ShowText(text, tip: true);
     }
 

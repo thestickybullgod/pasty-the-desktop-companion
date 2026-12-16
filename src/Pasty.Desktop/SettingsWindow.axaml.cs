@@ -259,7 +259,7 @@ public partial class SettingsWindow : Window
         TipGroups.IsEnabled = _draft.TipsEnabled;
         HabitsDescription.Text = "How often you switch apps, long stretches in one kind of app, and how often you copy"
             + (OperatingSystem.IsWindows() ? ", plus whether clipboard history and Do Not Disturb are on." : ", plus whether notification banners are on.")
-            + " Counts only, from the last hour, kept in memory."
+            + " Counts only, from the last hour, kept in memory. Also: shortcuts for the kind of app you've been in for a while (\"It looks like you're writing something…\")."
             + (!_draft.WatchActiveApp && !_draft.WatchClipboard
                 ? " Needs \"Notice which app I'm using\" and/or \"React when I copy things\" above."
                 : "");
@@ -286,6 +286,9 @@ public partial class SettingsWindow : Window
         MotionStatus.Text = "Calmer animation: no bobbing, hopping or bats, and messages appear all at once. "
             + (_companion.ReducedMotion ? "Reduced motion is on." : "Full motion is on.");
     }
+
+    /// <summary>Jumps to Awareness &amp; privacy (from the first-run offer).</summary>
+    public void ShowAwarenessPage() => Nav.SelectedIndex = 2;
 
     private void ShowPage()
     {

@@ -1,13 +1,20 @@
 using System.Text;
 using Pasty.Core.Commands;
 using Pasty.Core.Personality;
+using Pasty.Core.Tips;
 
 namespace Pasty.Core.Plugins;
 
 /// <summary>Pasty's own slash commands, written as a plugin to keep the plugin API honest.</summary>
-public sealed class BuiltInCommandsPlugin(PersonalityEngine personality, Random? random = null) : IPastyPlugin
+/// <param name="appTips">Tips for /tip. Defaults to Pasty's own packs.</param>
+/// <param name="currentApp">The category of the app in front, when app awareness is on; null otherwise.</param>
+public sealed class BuiltInCommandsPlugin(PersonalityEngine personality, Random? random = null,
+    AppTipLibrary? appTips = null, Func<string?>? currentApp = null) : IPastyPlugin
 {
     private readonly Random _random = random ?? Random.Shared;
+    private readonly AppTipLibrary _appTips = appTips ?? new AppTipLibrary(random);
+
+    private static TipOs Os => OperatingSystem.IsWindows() ? TipOs.Windows : OperatingSystem.IsLinux() ? TipOs.Linux : TipOs.Any;
 
     public string Id => "pasty.builtin";
 
@@ -35,7 +42,8 @@ public sealed class BuiltInCommandsPlugin(PersonalityEngine personality, Random?
 
         commands.Register(new("roll", "Roll dice, e.g. /roll 2d6", args => Roll(args)));
 
-        commands.Register(new("tip", "A random Windows tip", _ => personality.IdleRemark()));
+        commands.Register(new("tip", "A tip for the app you're in, or name one: /tip excel",
+            args => _appTips.Answer(args, currentApp?.Invoke(), Os)));
 
         commands.Register(new("boo", "Get (gently) spooked 👻", _ => personality.Boo()));
 

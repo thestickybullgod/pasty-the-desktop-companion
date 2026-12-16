@@ -56,7 +56,8 @@ was based on. Tips use only the signal groups you leave on:
 System state is read from operating-system settings and counters every five minutes, only for the
 groups you enabled. Pasty never reads files, documents, window titles, web pages or keystrokes for tips,
 and tips are never sent to an AI provider or anywhere else. Buttons on a tip only open the relevant
-Windows Settings page or folder; Pasty never changes a setting itself.
+Windows Settings page or folder; Pasty never changes a setting itself. Plugins you enable can add tip text
+for apps, but they are never told what you do or which tips are shown.
 
 **Pausing:** *Pause observing* (from Pasty's menu, Settings, the eye beside Pasty, or an optional shortcut)
 stops app awareness, clipboard reactions and system checks at once, for an hour or until the next

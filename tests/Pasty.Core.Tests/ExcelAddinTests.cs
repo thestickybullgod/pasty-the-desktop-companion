@@ -96,3 +96,15 @@ public class OfficeTipPacingTests
         Assert.Null(engine.Next(settings, startup with { Now = Now.AddMinutes(30) }));
     }
 }
+
+public class OfficeBridgeInstanceTests
+{
+    [Fact]
+    public void The_ping_answer_names_this_run_of_pasty()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(OfficeBridgePolicy.PingBody);
+        Assert.True(json.RootElement.GetProperty("pasty").GetBoolean());
+        Assert.Equal(OfficeBridgePolicy.Instance, json.RootElement.GetProperty("instance").GetString());
+        Assert.Equal(12, OfficeBridgePolicy.Instance.Length);
+    }
+}

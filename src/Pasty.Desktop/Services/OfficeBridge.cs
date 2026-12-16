@@ -122,7 +122,7 @@ internal sealed class OfficeBridge : IContextSource
         response.StatusCode = status;
         if (status == 200)
         {
-            var bytes = """{"pasty":true}"""u8.ToArray();
+            var bytes = Encoding.UTF8.GetBytes(OfficeBridgePolicy.PingBody);
             response.ContentType = "application/json";
             response.OutputStream.Write(bytes);
         }

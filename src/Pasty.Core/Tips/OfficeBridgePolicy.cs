@@ -24,6 +24,15 @@ public static class OfficeBridgePolicy
         "https://localhost:3000",
     };
 
+    /// <summary>
+    /// New every time Pasty starts. The add-ins see it in the ping answer, and when it changes they send their
+    /// labels again straight away instead of waiting for the next resend.
+    /// </summary>
+    public static readonly string Instance = Guid.NewGuid().ToString("N")[..12];
+
+    /// <summary>The ping answer: that this is Pasty, and which run of it.</summary>
+    public static string PingBody => $$"""{"pasty":true,"instance":"{{Instance}}"}""";
+
     /// <summary>The whole policy, without HttpListener types, so it can be reasoned about (and tested) on its own.</summary>
     public static (int Status, string? Signal, List<(string, string)> Headers) Decide(
         string method, string path, string? origin, long contentLength, Func<string?> readBody)

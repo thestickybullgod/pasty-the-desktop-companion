@@ -1,3 +1,14 @@
+# Next release (1.5.0, not yet in the Store)
+
+- **Pasty for Word** (optional add-in, off by default): "It looks like you're writing a letter", help with long
+  documents, fake headings, Enter-key page breaks, tables and tracked changes, and cheers at word-count milestones.
+- **Pasty for Excel** (optional add-in, off by default): help with lists that aren't tables, long lists with no
+  frozen header, VLOOKUP, nested IFs, merged cells, numbers typed into formulas, and workbooks with many sheets.
+- Both add-ins read the document inside Office and send Pasty, on the same computer, only a short label. Never
+  your text, numbers or formulas. Each has its own switch in Settings → Awareness & privacy.
+- Word and Excel tips have their own pacing: they can follow another tip after 10 minutes, with their own daily
+  limit, since you invited them by installing the add-in.
+
 # Pasty the Desktop Companion 1.4.0
 
 **It looks like you're using a computer. Would you like help with that?**

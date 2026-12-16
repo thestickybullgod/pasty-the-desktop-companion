@@ -37,6 +37,8 @@ character assets are used or redistributed.
 - 📎 **`/tip`** gives a shortcut for the app you're in, or name one: `/tip excel`, `/tip terminal`.
 - 📝 **Pasty for Word** (optional add-in): "It looks like you're writing a letter", help with long documents,
   tables and tracked changes, and a cheer at 1,000 words. Your text never leaves Word.
+- 📊 **Pasty for Excel** (optional add-in): "It looks like you're working with a list", XLOOKUP instead of
+  VLOOKUP, frozen headings, merged cells and more. Your numbers never leave Excel.
   [Set it up](office-addin/README.md).
 - 😴 **Built to run all day**: naps when you're away, hides during full-screen games and presentations,
   snooze from the tray, never repeats a joke within an hour, and throttles its animation frame rate.

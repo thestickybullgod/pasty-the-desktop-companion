@@ -76,8 +76,26 @@ for apps, but they are never told what you do or which tips are shown.
 - Pasty keeps the labels in memory for 15 minutes, only to decide on a tip. They are never written to disk.
 - *Pause noticing* in the add-in's pane, *Pause observing* in Pasty, or switching *Word add-in* off stops it.
 
+## Optional Excel add-in (off by default)
+
+*Pasty for Excel* is a separate, optional add-in for Microsoft Excel. When you install it and turn on
+*Excel add-in* in Pasty's settings:
+
+- **The add-in reads the active sheet inside Excel** to notice its shape: how many rows and columns of data it
+  has, whether it has a table, frozen panes or merged cells, how many sheets the workbook has, and which functions
+  its formulas use (such as VLOOKUP or nested IFs) and whether they contain typed-in numbers. Formulas are only
+  read on sheets of up to 20,000 cells.
+- **It sends Pasty only a label** from a fixed list (for example `excel.vlookup` or `excel.no-table`), to Pasty
+  running on the same computer (`localhost`). It never sends cell values, text, formulas, sheet names, file names
+  or authors, and Pasty rejects anything that isn't on the list.
+- **Nothing goes anywhere else.** The add-in is served from GitHub Pages and loads Microsoft's Office.js, as
+  described for the Word add-in; neither receives anything about your workbook. Planet Archives receives nothing.
+- Pasty keeps the labels in memory for 15 minutes, only to decide on a tip. They are never written to disk.
+- *Pause noticing* in the add-in's pane, *Pause observing* in Pasty, or switching *Excel add-in* off stops it.
+  Each add-in's labels are used only while its own switch is on.
+
 **Pausing:** *Pause observing* (from Pasty's menu, Settings, the eye beside Pasty, or an optional shortcut)
-stops app awareness, clipboard reactions, system checks and the Word add-in bridge at once, for an hour or until the next
+stops app awareness, clipboard reactions, system checks and the Word and Excel add-in bridge at once, for an hour or until the next
 morning, without changing your choices.
 
 ## Optional AI brains

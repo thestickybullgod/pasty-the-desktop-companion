@@ -15,18 +15,32 @@ const PING_EVERY_MS = 30000;
  */
 function startPasty(addin) {
     const sentAt = new Map();   // label -> when Pasty last heard it
+    const listed = new Set();   // labels already in the pane's "What I noticed"
     const pauseKey = addin.app === "Word" ? "pasty.paused" : `pasty.paused.${addin.app.toLowerCase()}`;
     let paused = localStorage.getItem(pauseKey) === "1";
     let current = [];           // the labels that apply right now
     let scanning = false;
     let pasty = null;           // base URL of the Pasty we found, e.g. "http://localhost:29817"
+    let instance = null;        // which run of Pasty that is; new each time Pasty starts
+
+    /** Pings Pasty at a base URL. True if it answered; a restarted Pasty gets every label again. */
+    async function checkIn(base) {
+        const response = await fetch(`${base}/office/ping`);
+        if (!response.ok) return false;
+        const answer = await response.json().catch(() => ({}));
+        if (answer.instance && instance && answer.instance !== instance) {
+            sentAt.clear();     // this Pasty has never heard them
+            setTimeout(scan, 0);
+        }
+        instance = answer.instance ?? instance;
+        return true;
+    }
 
     /** Finds Pasty on one of its ports; remembers the one that answered. */
     async function findPasty() {
         for (const port of PORTS) {
             try {
-                const response = await fetch(`http://localhost:${port}/office/ping`);
-                if (response.ok) return `http://localhost:${port}`;
+                if (await checkIn(`http://localhost:${port}`)) return `http://localhost:${port}`;
             } catch {
                 // Not on this port.
             }
@@ -75,7 +89,7 @@ function startPasty(addin) {
                 body: JSON.stringify({ signal: label }),
             });
             if (!response.ok) throw new Error(`Pasty answered ${response.status}`);
-            if (first) showNoticed(label);
+            showNoticed(label);
             setConnected(true);
         } catch {
             if (first) sentAt.delete(label); else sentAt.set(label, 0);   // try again next scan
@@ -86,7 +100,7 @@ function startPasty(addin) {
 
     async function ping() {
         try {
-            if (pasty && (await fetch(`${pasty}/office/ping`)).ok) return setConnected(true);
+            if (pasty && (await checkIn(pasty))) return setConnected(true);
         } catch {
             // Pasty moved or stopped; look again.
         }
@@ -129,7 +143,8 @@ function startPasty(addin) {
 
     function showNoticed(label) {
         const list = document.getElementById("noticed");
-        if (!list) return;
+        if (!list || listed.has(label)) return;
+        listed.add(label);
         if (list.querySelector(".muted")) list.innerHTML = "";
         const item = document.createElement("li");
         item.textContent = `${addin.labels[label] ?? label} (${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;

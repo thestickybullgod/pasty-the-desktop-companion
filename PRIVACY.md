@@ -88,6 +88,8 @@ for apps, but they are never told what you do or which tips are shown.
 - **It sends Pasty only a label** from a fixed list (for example `excel.vlookup` or `excel.no-table`), to Pasty
   running on the same computer (`localhost`). It never sends cell values, text, formulas, sheet names, file names
   or authors, and Pasty rejects anything that isn't on the list.
+- **It never changes your workbook.** Excel only lets add-ins use its reading commands if they ask for
+  "read and write" access, so Excel lists that permission when you install it; the add-in's code only reads.
 - **Nothing goes anywhere else.** The add-in is served from GitHub Pages and loads Microsoft's Office.js, as
   described for the Word add-in; neither receives anything about your workbook. Planet Archives receives nothing.
 - Pasty keeps the labels in memory for 15 minutes, only to decide on a tip. They are never written to disk.

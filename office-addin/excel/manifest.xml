@@ -10,7 +10,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>f27802d9-af4f-4144-a308-354f5eca1777</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.0.1.0</Version>
   <ProviderName>Planet Archives</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Pasty for Excel" />
@@ -33,7 +33,9 @@
   <DefaultSettings>
     <SourceLocation DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/excel/taskpane.html" />
   </DefaultSettings>
-  <Permissions>ReadDocument</Permissions>
+  <!-- Excel's own API (Excel.run) answers AccessDenied under ReadDocument, so Excel needs ReadWriteDocument.
+       The add-in never writes: taskpane.js only loads properties and calls get*/getCount. -->
+  <Permissions>ReadWriteDocument</Permissions>
 
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
     <Hosts>

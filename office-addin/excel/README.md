@@ -7,6 +7,9 @@ working with a list", XLOOKUP instead of VLOOKUP, frozen headings, and more.
 on the same computer, only a short label such as `excel.vlookup`. Never values, text, formulas, sheet names or
 file names. See [PRIVACY.md](../../PRIVACY.md).
 
+Excel will say the add-in can read and change your workbook: Excel's API refuses add-ins that ask only to read
+(`AccessDenied`), so the manifest asks for `ReadWriteDocument`. The add-in's code never writes anything.
+
 ## Set up
 
 1. **In Pasty:** right-click Pasty → Settings → Awareness & privacy. Turn on **Suggest tips for my computer**,

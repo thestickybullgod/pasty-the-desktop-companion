@@ -63,10 +63,18 @@ public static class OfficeBridgePolicy
                 try
                 {
                     using var json = JsonDocument.Parse(body);
-                    var signal = json.RootElement.ValueKind == JsonValueKind.Object
-                        && json.RootElement.TryGetProperty("signal", out var value) && value.ValueKind == JsonValueKind.String
-                        ? value.GetString() : null;
-                    return OfficeSignals.IsAllowed(signal) ? (204, signal, headers) : (400, null, headers);
+                    if (json.RootElement.ValueKind != JsonValueKind.Object) return (400, null, headers);
+                    if (!json.RootElement.TryGetProperty("signal", out var signalValue) || signalValue.ValueKind != JsonValueKind.String)
+                        return (400, null, headers);
+                    var signal = signalValue.GetString();
+                    if (!OfficeSignals.IsAllowed(signal)) return (400, null, headers);
+
+                    // Check for optional "gone" boolean; prefix signal with "-" if gone is true.
+                    var gone = json.RootElement.TryGetProperty("gone", out var goneValue)
+                        && goneValue.ValueKind == JsonValueKind.True;
+                    if (gone) signal = "-" + signal;
+
+                    return (204, signal, headers);
                 }
                 catch (JsonException)
                 {

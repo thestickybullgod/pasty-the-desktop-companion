@@ -64,8 +64,14 @@ function startPasty(addin) {
             const found = await addin.read();
             if (found) {
                 current = found;
-                // Labels that no longer apply leave the pane, and are sent afresh if they come back.
-                for (const label of [...listed]) if (!found.includes(label)) { unlist(label); sentAt.delete(label); }
+                // Labels that no longer apply: tell Pasty they're gone, then leave the pane.
+                for (const label of [...listed]) {
+                    if (!found.includes(label)) {
+                        if (sentAt.has(label)) await sendGone(label);   // only if Pasty had heard it
+                        unlist(label);
+                        sentAt.delete(label);
+                    }
+                }
             }
             showProblem(null);
             // Re-sent while it still applies, so a Pasty that restarted, or one holding tips back
@@ -104,6 +110,21 @@ function startPasty(addin) {
         }
     }
 
+    /** Tells Pasty a label no longer applies. Swallows failures: Pasty forgets after 15 minutes anyway. */
+    async function sendGone(label) {
+        try {
+            pasty ??= await findPasty();
+            if (!pasty) return;
+            await fetch(`${pasty}/office/signal`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ signal: label, gone: true }),
+            });
+        } catch {
+            // Pasty might be gone or busy; it'll forget on its own.
+        }
+    }
+
     async function ping() {
         try {
             if (pasty && (await checkIn(pasty))) return setConnected(true);
@@ -129,10 +150,15 @@ function startPasty(addin) {
             pause.textContent = paused ? "Resume noticing" : "Pause noticing";
             pause.classList.toggle("paused", paused);
         };
-        pause.addEventListener("click", () => {
+        pause.addEventListener("click", async () => {
             paused = !paused;
             localStorage.setItem(pauseKey, paused ? "1" : "0");
-            if (!paused) scan();
+            if (paused) {
+                // Send "gone" for all current labels so Pasty stops considering them.
+                for (const label of listed) await sendGone(label);
+            } else {
+                scan();
+            }
             render();
         });
         render();

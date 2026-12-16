@@ -47,7 +47,11 @@ public sealed class UsageTracker
                 _copies.Add(now);
                 break;
             case ContextKind.Office:
-                _office[signal.Category] = now;
+                // A signal starting with "-" means the label no longer applies; remove it rather than record it.
+                if (signal.Category.StartsWith("-"))
+                    _office.Remove(signal.Category[1..]);
+                else
+                    _office[signal.Category] = now;
                 break;
         }
     }

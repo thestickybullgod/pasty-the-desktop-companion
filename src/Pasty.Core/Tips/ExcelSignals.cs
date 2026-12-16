@@ -71,7 +71,11 @@ public static class OfficeSignals
         inputs.Usage.CurrentApp is not { } app || string.Equals(app, category, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A label counts only while its own add-in is switched on (and tips are on).</summary>
-    public static bool IsSwitchedOn(string signal, Settings.PastySettings settings) =>
-        settings.TipsEnabled
-        && ((settings.WordAddin && WordSignals.IsAllowed(signal)) || (settings.ExcelAddin && ExcelSignals.IsAllowed(signal)));
+    public static bool IsSwitchedOn(string signal, Settings.PastySettings settings)
+    {
+        // Strip leading "-" (gone signal) before checking if the add-in is switched on.
+        var id = signal.StartsWith("-") ? signal[1..] : signal;
+        return settings.TipsEnabled
+            && ((settings.WordAddin && WordSignals.IsAllowed(id)) || (settings.ExcelAddin && ExcelSignals.IsAllowed(id)));
+    }
 }

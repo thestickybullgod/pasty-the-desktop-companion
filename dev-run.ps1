@@ -9,7 +9,7 @@ param(
 
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'src/Pasty.Desktop/Pasty.Desktop.csproj'
-$config = $Debug ? 'Debug' : 'Release'
+if ($Debug) { $config = 'Debug' } else { $config = 'Release' }
 $tfm = 'net10.0-windows10.0.19041.0'
 $output = Join-Path $root "bin/dev/$config/net10.0-windows10.0.19041.0"
 $exe = Join-Path $output 'Pasty.exe'

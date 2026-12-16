@@ -11,13 +11,10 @@ Ask the owner before every step that leaves this machine: `git push`, `gh releas
 1. **Is HANDOFF-COPILOT.md section 2 done?** Items 2.1 (Excel, fixed), 2.2 (Excel manifest validation), 2.3
    (Word tip seen), 2.4 (the two dropdowns checked) and the `read()` timeout. Don't release past an open blocker
    without the owner saying so.
-2. **What about 1.4.0 on GitHub?** Tag `v1.4.0` exists, but there's **no GitHub release** for it (Releases stops at
-   v1.3.1), and no 1.4.0 zips were ever built. Ask which they want:
-   - **(a) Skip it** (the simplest): 1.5.0's release notes also list 1.4.0's changes, under a "Also new since
-     1.3.1" heading taken from RELEASE_NOTES.md's 1.4.0 section.
-   - **(b) Publish 1.4.0 first**, built from the tag in a separate worktree
-     (`git worktree add ../pasty-1.4.0 v1.4.0`, then `pwsh packaging/publish.ps1` there), as its own release, then
-     1.5.0.
+2. **1.4.0 on GitHub: decided, no need to ask.** Tag `v1.4.0` exists, but there's no GitHub release for it
+   (Releases stops at v1.3.1), and no 1.4.0 zips were ever built. **The owner's decision (December 16, 2026): don't
+   publish a 1.4.0 release. Fold 1.4.0's changes into the 1.5.0 release notes** (section 3), so 1.5.0 is the next
+   GitHub release after 1.3.1 and its notes cover everything since then. Leave the `v1.4.0` tag in place.
 3. **Has the 1.4.0 Store bundle been uploaded?** (`dist/msix/PastyTheDesktopCompanion_1.4.0.0.msixbundle`.) If
    1.4.0 is still in certification, the owner may want to wait before submitting 1.5.0. Partner Center allows one
    submission in progress at a time.
@@ -71,7 +68,9 @@ Follow the earlier releases (`gh release view v1.3.1` shows the format).
      dist/Pasty-1.5.0-win-x64.zip dist/Pasty-1.5.0-win-arm64.zip `
      dist/Pasty-1.5.0-linux-x64.tar.gz dist/Pasty-1.5.0-linux-arm64.tar.gz dist/SHA256SUMS.txt
    ```
-   Make `<notes.md>` from RELEASE_NOTES.md's 1.5.0 section (plus 1.4.0's, if the owner chose (a)). Add a short
+   Make `<notes.md>` from RELEASE_NOTES.md's 1.5.0 section, **followed by 1.4.0's changes** under a heading
+   such as "Also new since 1.3.1 (from 1.4.0)", copied from RELEASE_NOTES.md's 1.4.0 section. GitHub users go
+   straight from 1.3.1 to 1.5.0, so the notes must list both. Add a short
    "Word and Excel add-ins" paragraph with the two manifest URLs:
    - `https://thestickybullgod.github.io/pasty-the-desktop-companion/office/manifest.xml`
    - `https://thestickybullgod.github.io/pasty-the-desktop-companion/office/excel/manifest.xml`

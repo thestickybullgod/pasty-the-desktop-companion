@@ -136,6 +136,7 @@ public class TipGapTests
     private static TipInputs Startup(DateTime at) => new(SystemSnapshot.Unknown with { StartupAppCount = 12, Uptime = TimeSpan.FromDays(20) }, UsageStats.None, at, TipOs.Windows);
 
     [Theory]
+    [InlineData(1)]
     [InlineData(30)]
     [InlineData(240)]
     public void The_chosen_time_between_tips_is_kept(int minutes)
@@ -150,7 +151,7 @@ public class TipGapTests
     [Fact]
     public void Silly_values_are_clamped()
     {
-        Assert.Equal(TimeSpan.FromMinutes(5), TipEngine.ChosenGap(new PastySettings { TipGapMinutes = 0 }));
+        Assert.Equal(TimeSpan.FromMinutes(1), TipEngine.ChosenGap(new PastySettings { TipGapMinutes = 0 }));
         Assert.Equal(TimeSpan.FromDays(1), TipEngine.ChosenGap(new PastySettings { TipGapMinutes = 99999 }));
     }
 }

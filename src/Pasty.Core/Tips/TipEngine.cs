@@ -107,9 +107,9 @@ public sealed class TipEngine
     /// <summary>The current gap between tips at the default spacing.</summary>
     public TimeSpan CurrentGap => GapFor(BaseGap);
 
-    /// <summary>The chosen time between tips, kept between 5 minutes and a day.</summary>
+    /// <summary>The chosen time between tips, kept between a minute and a day.</summary>
     public static TimeSpan ChosenGap(PastySettings settings) =>
-        TimeSpan.FromMinutes(Math.Clamp(settings.TipGapMinutes, 5, 24 * 60));
+        TimeSpan.FromMinutes(Math.Clamp(settings.TipGapMinutes, 1, 24 * 60));
 
     /// <summary>The current gap: the chosen one, doubling for each tip waved away past the first couple.</summary>
     public TimeSpan GapFor(TimeSpan chosen)

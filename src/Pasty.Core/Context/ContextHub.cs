@@ -23,11 +23,16 @@ public sealed class ContextHub : IDisposable
         source.Signal += Forward;
     }
 
-    public void Apply(PastySettings settings)
+    /// <summary>
+    /// Starts consented sources and stops the rest. While observing is paused, every source stops,
+    /// whatever its consent says. Call again when a pause ends.
+    /// </summary>
+    public void Apply(PastySettings settings, DateTime? now = null)
     {
+        var paused = settings.IsObservingPaused(now ?? DateTime.Now);
         foreach (var source in _sources)
         {
-            var consented = source.IsConsented(settings);
+            var consented = !paused && source.IsConsented(settings);
             if (consented && _running.Add(source))
                 source.Start();
             else if (!consented && _running.Remove(source))

@@ -1,6 +1,6 @@
 # Privacy Policy: Pasty the Desktop Companion
 
-*Effective November 2, 2026. Published by Planet Archives.*
+*Effective December 15, 2026. Published by Planet Archives.*
 
 Pasty is a desktop companion that runs on your computer. It was designed to work fully offline and to
 observe nothing unless you ask it to. This policy explains exactly what Pasty does with information.
@@ -11,8 +11,9 @@ observe nothing unless you ask it to. This policy explains exactly what Pasty do
   and it never sends anything to us.
 - **Everything stays on your computer** unless you choose an online AI brain. Then, what you type into
   Pasty's ask box goes to the AI provider you picked.
-- **Awareness features are off by default.** If you turn them on, Pasty reduces what it notices to a
-  category on the spot and never stores or sends the underlying data.
+- **Awareness features and tips are off by default.** If you turn them on, Pasty reduces what it notices to a
+  category or a count on the spot and never stores or sends the underlying data. You can pause all of it at
+  any time, and a small eye beside Pasty shows whenever it is observing anything.
 
 ## What Pasty stores on your computer
 
@@ -21,6 +22,7 @@ observe nothing unless you ask it to. This policy explains exactly what Pasty do
 | Your settings (position, size, personality, chosen brain, model names) | `settings.json` in Pasty's app data folder | So Pasty remembers your preferences |
 | AI API keys, if you add one | Encrypted with Windows DPAPI (Windows) or your desktop keyring (Linux), referenced from settings | So Pasty can use the AI provider you chose |
 | Reminders you set | `reminders.json` in the same folder; each one is removed once it has been delivered | So reminders survive a restart |
+| Tip history, if you turn tips on: which tips were shown and when, which you snoozed or muted | `tips.json` in the same folder | So tips don't repeat and "Never this tip" sticks. It holds tip names and times only, never what Pasty observed |
 | Error and shutdown logs | `pasty-errors.log`, `pasty.log` in the same folder | Troubleshooting; they contain technical details, not your conversations |
 
 These files never leave your computer. Uninstalling Pasty and deleting its app data folder removes them.
@@ -34,6 +36,31 @@ These files never leave your computer. Uninstalling Pasty and deleting its app d
 - **Clipboard reactions:** when enabled, Pasty notices when you copy text and classifies it in memory
   as a category such as "a link" or "code". The text itself is discarded immediately. It is never
   stored, logged, or sent anywhere, including to AI providers.
+
+## Optional tips (off by default)
+
+When you turn on *Suggest tips for my computer* (Settings → Awareness & privacy), Pasty now and then
+suggests a setting or shortcut. Each tip has a **How did you know?** button that names exactly what it
+was based on. Tips use only the signal groups you leave on:
+
+- **System health:** free space on your system drive, whether Storage Sense is on (Windows), time since the
+  last restart, whether an installed update is waiting for a restart, and how many apps start when you sign
+  in (counted from the startup lists; Pasty doesn't record which apps they are).
+- **Battery:** battery level, whether you're plugged in, and whether energy saver is on (Windows).
+- **Work habits:** how often you switch between *kinds* of app, how long one kind of app has been in front,
+  and how many times you copied something, plus whether clipboard history and Do Not Disturb are on.
+  These counts come only from app awareness and clipboard reactions (above), so they need those switched on
+  too. They cover the last hour, are kept in memory only, and are erased when you switch habits or the
+  underlying feature off, or pause observing.
+
+System state is read from operating-system settings and counters every five minutes, only for the
+groups you enabled. Pasty never reads files, documents, window titles, web pages or keystrokes for tips,
+and tips are never sent to an AI provider or anywhere else. Buttons on a tip only open the relevant
+Windows Settings page or folder; Pasty never changes a setting itself.
+
+**Pausing:** *Pause observing* (from Pasty's menu, Settings, the eye beside Pasty, or an optional shortcut)
+stops app awareness, clipboard reactions and system checks at once, for an hour or until the next
+morning, without changing your choices.
 
 ## Optional AI brains
 

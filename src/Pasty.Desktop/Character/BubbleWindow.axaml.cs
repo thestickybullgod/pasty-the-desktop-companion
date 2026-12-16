@@ -6,6 +6,19 @@ using Avalonia.Threading;
 
 namespace Pasty.Desktop.Character;
 
+/// <summary>How the user answered a tip.</summary>
+public enum TipResponse
+{
+    Action,
+    HowDidYouKnow,
+    NotNow,
+    Never,
+    /// <summary>Closed with the X.</summary>
+    Closed,
+    /// <summary>Faded away unanswered.</summary>
+    TimedOut,
+}
+
 /// <summary>
 /// The speech bubble: typewriter text, thinking dots and the ask box. It's its own small window
 /// that sits above Pasty, so no large invisible window ever covers the desktop.
@@ -25,17 +38,25 @@ public partial class BubbleWindow : Window
     {
         InitializeComponent();
         StyleAskBox(spooky: false);
+        StyleTipButtons(spooky: false);
 
         _typewriter.Tick += (_, _) => TypeNext();
         _autoHide.Tick += (_, _) =>
         {
             _autoHide.Stop();
-            if (!IsAsking) HideBubble();
+            if (IsAsking) return;
+            var wasTip = IsShowingTip;
+            HideBubble();
+            if (wasTip) TipResponded?.Invoke(this, TipResponse.TimedOut);
         };
         _dots.Tick += (_, _) => AnimateDots();
 
         CloseButton.Click += (_, _) => Dismiss();
         SendButton.Click += (_, _) => Submit();
+        TipActionButton.Click += (_, _) => AnswerTip(TipResponse.Action);
+        TipHowButton.Click += (_, _) => AnswerTip(TipResponse.HowDidYouKnow);
+        TipNotNowButton.Click += (_, _) => AnswerTip(TipResponse.NotNow);
+        TipNeverButton.Click += (_, _) => AnswerTip(TipResponse.Never);
         AskBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { Submit(); e.Handled = true; }
@@ -71,6 +92,7 @@ public partial class BubbleWindow : Window
                 dot.Fill = new SolidColorBrush(Color.Parse(accent));
             SendButton.Background = new SolidColorBrush(Color.Parse(value ? "#FF7A1A" : "#14A99A"));
             StyleAskBox(value);
+            StyleTipButtons(value);
         }
     }
 
@@ -100,7 +122,40 @@ public partial class BubbleWindow : Window
         AskBox.SelectionForegroundBrush = Brush(text);
     }
 
+    /// <summary>
+    /// Tip buttons get the same treatment as the ask box: every Fluent button state pinned to the
+    /// bubble's palette, so hover can't turn them dark-on-dark. The action button is filled.
+    /// </summary>
+    private void StyleTipButtons(bool spooky)
+    {
+        var (fill, fillHover, fillText, plain, plainHover, text, border) = spooky
+            ? ("#FF7A1A", "#FF9440", "#1C1410", "#2A1F18", "#3A2B20", "#FFE8CC", "#7A4A1C")
+            : ("#14A99A", "#18BFAE", "#FFFFFF", "#FFFDE7", "#F3EDC8", "#2B2B2B", "#C9BB80");
+
+        IBrush Brush(string color) => new SolidColorBrush(Color.Parse(color));
+        foreach (var button in new[] { TipActionButton, TipHowButton, TipNotNowButton, TipNeverButton })
+        {
+            var primary = button == TipActionButton;
+            foreach (var state in new[] { "", "PointerOver", "Pressed" })
+            {
+                var hover = state.Length > 0;
+                button.Resources["ButtonBackground" + state] = Brush(primary ? (hover ? fillHover : fill) : (hover ? plainHover : plain));
+                button.Resources["ButtonForeground" + state] = Brush(primary ? fillText : text);
+                button.Resources["ButtonBorderBrush" + state] = Brush(primary ? fill : border);
+            }
+            button.Background = Brush(primary ? fill : plain);
+            button.Foreground = Brush(primary ? fillText : text);
+            button.BorderBrush = Brush(primary ? fill : border);
+        }
+    }
+
     public event EventHandler? FinishedTyping;
+
+    /// <summary>The user answered the tip on screen (or let it fade).</summary>
+    public event EventHandler<TipResponse>? TipResponded;
+
+    /// <summary>A tip with its buttons is on screen.</summary>
+    public bool IsShowingTip => TipPanel.IsVisible && IsVisible;
 
     public event EventHandler<string>? Asked;
 
@@ -113,11 +168,14 @@ public partial class BubbleWindow : Window
     /// <summary>Reduced motion: show the whole message at once instead of typing it out.</summary>
     public bool InstantText { get; set; }
 
-    public void ShowMessage(string text)
+    public void ShowMessage(string text) => ShowText(text, tip: false);
+
+    private void ShowText(string text, bool tip)
     {
         StopDots();
         _autoHide.Stop();
         AskPanel.IsVisible = false;
+        TipPanel.IsVisible = tip;
         Message.IsVisible = true;
         _fullText = text;
         _shown = InstantText ? text.Length : 0;
@@ -132,6 +190,7 @@ public partial class BubbleWindow : Window
         _typewriter.Stop();
         _autoHide.Stop();
         AskPanel.IsVisible = false;
+        TipPanel.IsVisible = false;
         Message.IsVisible = false;
         Dots.IsVisible = true;
         _dots.Start();
@@ -145,11 +204,34 @@ public partial class BubbleWindow : Window
         _autoHide.Stop();
         Message.Text = prompt;
         Message.IsVisible = true;
+        TipPanel.IsVisible = false;
         AskPanel.IsVisible = true;
         AskBox.Text = "";
         ShowBubble();
         Activate();
         Dispatcher.UIThread.Post(() => AskBox.Focus(), DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// A tip: the message plus its buttons. It stays up longer than a remark, and buttons are there
+    /// from the start so nobody has to wait for the typing to finish to say "not now".
+    /// </summary>
+    /// <param name="actionLabel">Label for the button that opens the relevant setting, or null for none.</param>
+    /// <param name="offerHow">Show "How did you know?" (hidden once it has been answered).</param>
+    public void ShowTip(string text, string? actionLabel, bool offerHow)
+    {
+        TipActionButton.Content = actionLabel;
+        TipActionButton.IsVisible = actionLabel is not null;
+        TipHowButton.IsVisible = offerHow;
+        ShowText(text, tip: true);
+    }
+
+    private void AnswerTip(TipResponse response)
+    {
+        if (!IsShowingTip) return;
+        _autoHide.Stop();
+        TipPanel.IsVisible = false;
+        TipResponded?.Invoke(this, response);
     }
 
     public void HideBubble()
@@ -200,8 +282,9 @@ public partial class BubbleWindow : Window
         if (_shown < _fullText.Length) return;
 
         _typewriter.Stop();
-        // Reading time: generous, so a long reply doesn't vanish mid-sentence.
-        _autoHide.Interval = TimeSpan.FromMilliseconds(Math.Clamp(2500 + _fullText.Length * 55, 4000, 20000));
+        // Reading time: generous, so a long reply doesn't vanish mid-sentence. Tips wait longer: they ask a question.
+        var reading = Math.Clamp(2500 + _fullText.Length * 55, 4000, 20000);
+        _autoHide.Interval = TimeSpan.FromMilliseconds(TipPanel.IsVisible ? Math.Max(reading, 30000) : reading);
         _autoHide.Start();
         FinishedTyping?.Invoke(this, EventArgs.Empty);
     }
@@ -229,7 +312,9 @@ public partial class BubbleWindow : Window
 
     private void Dismiss()
     {
+        var wasTip = IsShowingTip;
         HideBubble();
+        if (wasTip) TipResponded?.Invoke(this, TipResponse.Closed);
         Dismissed?.Invoke(this, EventArgs.Empty);
     }
 }

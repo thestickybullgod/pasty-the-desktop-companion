@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Pasty.Core.Platform;
+using Pasty.Core.Tips;
 
 namespace Pasty.Desktop.Platform;
 
@@ -151,6 +152,127 @@ internal sealed class LinuxPlatform : IPlatformServices, IDisposable
 
     /// <summary>X11 has no cheap change counter without an event loop; the clipboard source falls back to comparing hashes.</summary>
     public long? GetClipboardChangeStamp() => null;
+
+    /// <summary>
+    /// Disk space of /, uptime, Debian/Ubuntu's reboot-required flag, your autostart folder, the battery
+    /// from /sys, and GNOME's notification banners setting. Storage Sense, energy saver and clipboard
+    /// history have no common Linux equivalent, so they stay unknown and their tips never fire here.
+    /// </summary>
+    public SystemSnapshot GetSystemState(TipGroup groups)
+    {
+        var snapshot = SystemSnapshot.Unknown;
+        if (groups.HasFlag(TipGroup.SystemHealth))
+        {
+            double? fraction = null, gb = null;
+            try
+            {
+                var root = new DriveInfo("/");
+                if (root.TotalSize > 0)
+                {
+                    fraction = (double)root.AvailableFreeSpace / root.TotalSize;
+                    gb = root.AvailableFreeSpace / 1e9;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+            snapshot = snapshot with
+            {
+                FreeDiskFraction = fraction,
+                FreeDiskGb = gb,
+                Uptime = ReadUptime(),
+                // Only Debian-family systems leave this note; elsewhere "no file" just means unknown.
+                RestartPending = File.Exists("/var/run/reboot-required") ? true : null,
+                StartupAppCount = CountAutostartEntries(),
+            };
+        }
+
+        if (groups.HasFlag(TipGroup.Power) && ReadBattery() is var (onBattery, percent))
+            snapshot = snapshot with { OnBattery = onBattery, BatteryPercent = percent };
+
+        if (groups.HasFlag(TipGroup.Habits))
+            snapshot = snapshot with { NotificationsHeld = GsettingsBool("org.gnome.desktop.notifications show-banners") is { } banners ? !banners : null };
+
+        return snapshot;
+    }
+
+    private static TimeSpan? ReadUptime()
+    {
+        try
+        {
+            var first = File.ReadAllText("/proc/uptime").Split(' ')[0];
+            return double.TryParse(first, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+                ? TimeSpan.FromSeconds(seconds) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Your own autostart entries (~/.config/autostart), minus hidden or disabled ones. System-wide ones aren't counted.</summary>
+    private static int? CountAutostartEntries()
+    {
+        var config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        if (string.IsNullOrEmpty(config))
+            config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
+        var folder = Path.Combine(config, "autostart");
+        try
+        {
+            if (!Directory.Exists(folder)) return 0;
+            return Directory.EnumerateFiles(folder, "*.desktop").Count(file =>
+            {
+                var lines = File.ReadLines(file).Select(l => l.Trim().Replace(" ", "")).ToList();
+                return !lines.Contains("Hidden=true", StringComparer.OrdinalIgnoreCase)
+                    && !lines.Contains("X-GNOME-Autostart-enabled=false", StringComparer.OrdinalIgnoreCase);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The first battery in /sys/class/power_supply: (discharging, percent), or null with no battery.</summary>
+    private static (bool OnBattery, int Percent)? ReadBattery()
+    {
+        try
+        {
+            const string supplies = "/sys/class/power_supply";
+            if (!Directory.Exists(supplies)) return null;
+            foreach (var dir in Directory.EnumerateDirectories(supplies))
+            {
+                if (ReadTrimmed(Path.Combine(dir, "type")) != "Battery") continue;
+                if (!int.TryParse(ReadTrimmed(Path.Combine(dir, "capacity")), out var percent)) continue;
+                return (ReadTrimmed(Path.Combine(dir, "status")) == "Discharging", percent);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return null;
+
+        static string? ReadTrimmed(string path) => File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+    }
+
+    private static bool? GsettingsBool(string schemaAndKey)
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("gsettings", "get " + schemaAndKey)
+            {
+                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            });
+            if (p is null || !p.WaitForExit(2000) || p.ExitCode != 0) return null;
+            return p.StandardOutput.ReadToEnd().Trim() switch
+            {
+                "true" => true,
+                "false" => false,
+                _ => null,
+            };
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     private IntPtr ActiveWindow()
     {

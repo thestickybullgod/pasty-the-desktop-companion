@@ -7,7 +7,27 @@
         WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
         ShowActivated="False">
     <LayoutTransformControl x:Name="Scaler">
-        <!-- Headroom above and beside Pasty for hops, leans and waves. -->
-        <character:PastyAvatar x:Name="Avatar" Margin="12,46,12,0" Cursor="Hand" />
+        <Panel>
+            <!-- Headroom above and beside Pasty for hops, leans and waves. -->
+            <character:PastyAvatar x:Name="Avatar" Margin="12,46,12,0" Cursor="Hand" />
+
+            <!-- Shown whenever Pasty is observing anything (or paused), so it never watches silently. Click: pause / resume. -->
+            <Border x:Name="ObservingBadge" Width="20" Height="20" CornerRadius="10" BorderThickness="1.2"
+                    Background="#FFFDE7" BorderBrush="#B9A867" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Margin="4,34,0,0" Cursor="Hand" IsVisible="False">
+                <Panel>
+                    <!-- An open eye -->
+                    <Canvas x:Name="EyeGlyph" Width="12" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Path Data="M 0,4 Q 6,-2 12,4 Q 6,10 0,4 Z" Stroke="#5C5230" StrokeThickness="1.1" Fill="White" />
+                        <Ellipse Canvas.Left="4" Canvas.Top="2" Width="4" Height="4" Fill="#14A99A" />
+                    </Canvas>
+                    <!-- Paused -->
+                    <Canvas x:Name="PauseGlyph" Width="8" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
+                        <Rectangle Width="2.6" Height="9" Fill="#5C5230" RadiusX="1" RadiusY="1" />
+                        <Rectangle Canvas.Left="5.4" Width="2.6" Height="9" Fill="#5C5230" RadiusX="1" RadiusY="1" />
+                    </Canvas>
+                </Panel>
+            </Border>
+        </Panel>
     </LayoutTransformControl>
 </Window>

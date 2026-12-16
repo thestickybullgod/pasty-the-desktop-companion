@@ -29,6 +29,13 @@ public interface IPlatformServices
     /// <summary>True when the OS asks apps to reduce animation (Windows "Animation effects" off, GNOME animations off).</summary>
     bool PrefersReducedMotion { get; }
 
+    /// <summary>
+    /// Reads the system state behind tips: only the parts for <paramref name="groups"/>, so nothing
+    /// unconsented is even looked at. Settings and counters only; never files, windows or content.
+    /// Unknown values stay null. May be slow-ish (registry, /sys); call it every few minutes, not every frame.
+    /// </summary>
+    Tips.SystemSnapshot GetSystemState(Tips.TipGroup groups) => Tips.SystemSnapshot.Unknown;
+
     IStartupRegistration Startup { get; }
 
     ISecretStore Secrets { get; }

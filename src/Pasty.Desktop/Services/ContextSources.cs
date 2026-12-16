@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using Pasty.Core.Context;
 using Pasty.Core.Platform;
 using Pasty.Core.Settings;
+using Pasty.Core.Tips;
 
 namespace Pasty.Desktop.Services;
 
@@ -51,8 +52,82 @@ internal sealed class ActiveAppSource(IPlatformServices platform) : IContextSour
         var category = AppClassifier.Classify(name);
         if (category == _lastCategory) return;
         _lastCategory = category;
-        if (category != AppClassifier.Other)
-            Signal?.Invoke(new ContextSignal(ContextKind.ActiveApp, category));
+        // "other" is raised too, so habit tips can count switches; Pasty has no remarks for it.
+        Signal?.Invoke(new ContextSignal(ContextKind.ActiveApp, category));
+    }
+
+    public void Dispose() => Stop();
+}
+
+/// <summary>
+/// Reads the system state behind tips (disk space, battery, uptime, a few OS settings) every five
+/// minutes, off the UI thread, and only for the tip groups the user switched on. It raises no signals;
+/// the companion reads <see cref="Latest"/> when it considers a tip. Registered with the
+/// <see cref="ContextHub"/> so consent and "pause observing" govern it like every other source.
+/// </summary>
+internal sealed class SystemStateSource(IPlatformServices platform, Func<PastySettings> settings) : IContextSource
+{
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(5) };
+    private bool _wired;
+    private bool _busy;
+    private int _generation;
+
+    public string Id => "system-state";
+
+    public string Description => OperatingSystem.IsWindows()
+        ? "Disk space, battery, time since restart, startup apps and a few Windows settings, checked every 5 minutes for tips"
+        : "Disk space, battery, time since restart and autostart apps, checked every 5 minutes for tips";
+
+    public event Action<ContextSignal>? Signal { add { } remove { } }
+
+    /// <summary>The last reading, or <see cref="SystemSnapshot.Unknown"/> while stopped.</summary>
+    public SystemSnapshot Latest { get; private set; } = SystemSnapshot.Unknown;
+
+    public bool IsConsented(PastySettings s) => TipEngine.EnabledGroups(s) != TipGroup.None;
+
+    public void Start()
+    {
+        if (!_wired)
+        {
+            _timer.Tick += async (_, _) => await PollAsync();
+            _wired = true;
+        }
+        _timer.Start();
+        _ = PollAsync();
+    }
+
+    public void Stop()
+    {
+        _timer.Stop();
+        _generation++;   // a reading in flight is discarded
+        Latest = SystemSnapshot.Unknown;
+    }
+
+    /// <summary>Re-reads now, e.g. after the tip groups changed.</summary>
+    public void Refresh()
+    {
+        if (_timer.IsEnabled) _ = PollAsync();
+    }
+
+    private async Task PollAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        var generation = _generation;
+        try
+        {
+            var groups = TipEngine.EnabledGroups(settings());
+            var snapshot = await Task.Run(() => platform.GetSystemState(groups));
+            if (generation == _generation && _timer.IsEnabled) Latest = snapshot;
+        }
+        catch (Exception ex)
+        {
+            Program.LogInfo("System state check failed: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     public void Dispose() => Stop();

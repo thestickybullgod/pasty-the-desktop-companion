@@ -68,6 +68,11 @@ public partial class SettingsWindow : Window
         Bind(HotkeyChoice, _draft.AskHotkey, v => _draft.AskHotkey = (string)v,
             [new Choice("", "Off"), .. GlobalHotkey.Presets.Select(p => new Choice(p, p))]);
         HotkeyChoice.IsEnabled = OperatingSystem.IsWindows();
+        Bind(PauseHotkeyChoice, _draft.PauseHotkey, v => _draft.PauseHotkey = (string)v,
+            [new Choice("", "Off"), .. GlobalHotkey.PausePresets.Select(p => new Choice(p, p))]);
+        PauseHotkeyChoice.IsEnabled = OperatingSystem.IsWindows();
+        Bind(TipsPerDayChoice, _draft.TipsPerDay, v => _draft.TipsPerDay = (int)v,
+            new Choice(1, "1 a day"), new Choice(3, "Up to 3 a day"), new Choice(5, "Up to 5 a day"));
         Bind(MotionChoice, _draft.Motion, v => _draft.Motion = (MotionPreference)v,
             new Choice(MotionPreference.Auto, "Follow system"), new Choice(MotionPreference.Reduced, "Reduced"),
             new Choice(MotionPreference.Full, "Full"));
@@ -100,6 +105,32 @@ public partial class SettingsWindow : Window
         ActiveAppDescription.Text = sources.First(s => s.Id == "active-app").Description + ".";
         ClipboardDescription.Text = sources.First(s => s.Id == "clipboard").Description + ".";
         ActiveAppToggle.IsEnabled = companion.Platform.SupportsActiveAppAwareness;
+        HealthDescription.Text = OperatingSystem.IsWindows()
+            ? "Free disk space, Storage Sense, days since the last restart, updates waiting for a restart, and how many apps start at sign-in. Read from Windows settings every 5 minutes."
+            : "Free disk space, days since the last restart, updates waiting for a restart (Debian/Ubuntu), and your autostart apps. Checked every 5 minutes.";
+        PowerDescription.Text = OperatingSystem.IsWindows()
+            ? "Battery level, whether you're plugged in, and energy saver."
+            : "Battery level and whether you're plugged in.";
+        UnmuteTipsButton.Click += (_, _) =>
+        {
+            _companion.UnmuteTips();
+            UpdateDependentState();
+        };
+        PauseHourButton.Click += (_, _) =>
+        {
+            _companion.PauseObserving(TimeSpan.FromHours(1));
+            UpdateDependentState();
+        };
+        PauseTomorrowButton.Click += (_, _) =>
+        {
+            _companion.PauseObserving(DateTime.Today.AddDays(1).AddHours(8) - DateTime.Now);
+            UpdateDependentState();
+        };
+        ResumeButton.Click += (_, _) =>
+        {
+            _companion.ResumeObserving();
+            UpdateDependentState();
+        };
         PluginFolder.Text = PluginLoader.DefaultDirectory;
         CommandList.Text = string.Join("\n", companion.Commands.All.Select(c => $"/{c.Name,-13} {c.Help}"))
             + (companion.PluginErrors.Count > 0 ? "\n\nPlugin errors:\n" + string.Join("\n", companion.PluginErrors) : "");
@@ -217,9 +248,36 @@ public partial class SettingsWindow : Window
     {
         ProviderOptions.IsVisible = _draft.Brain != BrainKind.Offline;
         var running = _companion.Context.Sources.Where(_companion.Context.IsRunning).Select(s => s.Description).ToList();
-        AwarenessStatus.Text = running.Count == 0
-            ? "Pasty isn't observing anything. It's just vibing."
-            : "Pasty currently notices:\n• " + string.Join("\n• ", running);
+        var live = _companion.Settings;
+        var paused = live.IsObservingPaused(DateTime.Now);
+        AwarenessStatus.Text = paused && _companion.HasAnythingToObserve
+            ? $"Observing is paused until {live.ObservingPausedUntil:g}. Pasty isn't noticing anything."
+            : running.Count == 0
+                ? "Pasty isn't observing anything. It's just vibing."
+                : "Pasty currently notices:\n• " + string.Join("\n• ", running);
+
+        TipGroups.IsEnabled = _draft.TipsEnabled;
+        HabitsDescription.Text = "How often you switch apps, long stretches in one kind of app, and how often you copy"
+            + (OperatingSystem.IsWindows() ? ", plus whether clipboard history and Do Not Disturb are on." : ", plus whether notification banners are on.")
+            + " Counts only, from the last hour, kept in memory."
+            + (!_draft.WatchActiveApp && !_draft.WatchClipboard
+                ? " Needs \"Notice which app I'm using\" and/or \"React when I copy things\" above."
+                : "");
+        var muted = _companion.MutedTipCount;
+        MutedTipsStatus.Text = muted == 0 ? "No tips muted. Use \"Never this tip\" on a tip to mute it." : $"{muted} tip{(muted == 1 ? "" : "s")} muted with \"Never this tip\".";
+        UnmuteTipsButton.IsEnabled = muted > 0;
+
+        PauseStatus.Text = paused
+            ? $"Paused until {live.ObservingPausedUntil:g}. Everything above is stopped until then."
+            : "Stops everything above at once (app awareness, copy reactions, system checks) without changing your choices. You can also click Pasty's little eye.";
+        PauseHourButton.IsEnabled = PauseTomorrowButton.IsEnabled = !paused;
+        ResumeButton.IsEnabled = paused;
+        PauseHotkeyStatus.Text = !OperatingSystem.IsWindows()
+            ? "Global shortcuts are Windows-only for now."
+            : _companion.PauseHotkeyProblem is { } pauseProblem ? pauseProblem
+            : string.IsNullOrEmpty(_draft.PauseHotkey)
+                ? "Off. Pick a shortcut to pause for an hour (or resume) from any app."
+                : $"Press {_draft.PauseHotkey} from any app to pause for an hour, or to resume.";
 
         HotkeyStatus.Text = !OperatingSystem.IsWindows()
             ? "Global shortcuts are Windows-only for now. Bind \"pasty\" to a key in your desktop's keyboard settings instead."

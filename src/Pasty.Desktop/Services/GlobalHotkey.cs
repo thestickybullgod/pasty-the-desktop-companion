@@ -12,7 +12,14 @@ internal sealed class GlobalHotkey : IDisposable
 {
     public static readonly string[] Presets = ["Ctrl+Alt+P", "Ctrl+Alt+Space", "Ctrl+Shift+Alt+P"];
 
-    private const int HotkeyId = 0x5041; // "PA"
+    /// <summary>Choices for the "pause observing" shortcut.</summary>
+    public static readonly string[] PausePresets = ["Ctrl+Alt+O", "Ctrl+Shift+Alt+O", "Ctrl+Alt+Q"];
+
+    /// <summary>Ids for each of Pasty's shortcuts; RegisterHotKey needs them distinct per window.</summary>
+    public const int AskId = 0x5041;   // "PA"
+    public const int PauseId = 0x504F; // "PO"
+
+    private readonly int _id;
     private const int WM_HOTKEY = 0x0312;
 
     private readonly Window _owner;
@@ -20,9 +27,10 @@ internal sealed class GlobalHotkey : IDisposable
     private IntPtr _hwnd;
     private bool _hooked;
 
-    public GlobalHotkey(Window owner)
+    public GlobalHotkey(Window owner, int id = AskId)
     {
         _owner = owner;
+        _id = id;
         _hook = OnMessage;
     }
 
@@ -65,7 +73,7 @@ internal sealed class GlobalHotkey : IDisposable
             _hooked = true;
         }
 
-        if (RegisterHotKey(_hwnd, HotkeyId, modifiers | MOD_NOREPEAT, key))
+        if (RegisterHotKey(_hwnd, _id, modifiers | MOD_NOREPEAT, key))
             Active = combo;
         else
             Problem = $"{combo} is already used by another app. Pick a different shortcut.";
@@ -73,7 +81,7 @@ internal sealed class GlobalHotkey : IDisposable
 
     private IntPtr OnMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_HOTKEY && wParam == HotkeyId)
+        if (msg == WM_HOTKEY && wParam == _id)
         {
             handled = true;
             Pressed?.Invoke();
@@ -106,7 +114,7 @@ internal sealed class GlobalHotkey : IDisposable
     private void Unregister()
     {
         if (Active is not null && _hwnd != IntPtr.Zero && OperatingSystem.IsWindows())
-            UnregisterHotKey(_hwnd, HotkeyId);
+            UnregisterHotKey(_hwnd, _id);
         Active = null;
     }
 

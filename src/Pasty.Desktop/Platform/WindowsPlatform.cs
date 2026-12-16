@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32;
 using Pasty.Core.Platform;
+using Pasty.Core.Tips;
 
 namespace Pasty.Desktop.Platform;
 
@@ -105,6 +106,138 @@ internal sealed class WindowsPlatform : IPlatformServices
 
     public long? GetClipboardChangeStamp() => GetClipboardSequenceNumber();
 
+    public SystemSnapshot GetSystemState(TipGroup groups)
+    {
+        var snapshot = SystemSnapshot.Unknown;
+        if (groups.HasFlag(TipGroup.SystemHealth))
+        {
+            var (fraction, gb) = SystemDriveSpace();
+            snapshot = snapshot with
+            {
+                FreeDiskFraction = fraction,
+                FreeDiskGb = gb,
+                StorageSenseOn = ReadDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "01") is { } policy
+                    ? policy == 1 : null,
+                // Ticks since boot. Fast Startup "shut down" is a hibernate, so it doesn't reset this; Restart does.
+                Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64),
+                RestartPending = KeyExists(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired")
+                    || KeyExists(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"),
+                StartupAppCount = CountStartupApps(),
+            };
+        }
+
+        if (groups.HasFlag(TipGroup.Power) && GetSystemPowerStatus(out var power))
+        {
+            var hasBattery = power.BatteryFlag != 128 && power.BatteryFlag != 255 && power.BatteryLifePercent <= 100;
+            snapshot = snapshot with
+            {
+                OnBattery = hasBattery ? power.ACLineStatus == 0 : false,
+                BatteryPercent = hasBattery ? power.BatteryLifePercent : null,
+                EnergySaverOn = hasBattery ? power.SystemStatusFlag == 1 : null,
+            };
+        }
+
+        if (groups.HasFlag(TipGroup.Habits))
+        {
+            // If an administrator disabled clipboard history, suggesting it would only frustrate.
+            var blocked = ReadDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "AllowClipboardHistory") == 0;
+            snapshot = snapshot with
+            {
+                ClipboardHistoryOn = blocked ? null : ReadDword(Registry.CurrentUser, @"Software\Microsoft\Clipboard", "EnableClipboardHistory") == 1,
+                // 5 = QUNS_ACCEPTS_NOTIFICATIONS; anything else (busy, presentation, quiet time) means they're held.
+                NotificationsHeld = SHQueryUserNotificationState(out var state) == 0 ? state != 5 : null,
+            };
+        }
+        return snapshot;
+    }
+
+    private static (double? Fraction, double? Gb) SystemDriveSpace()
+    {
+        try
+        {
+            var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
+            if (!drive.IsReady || drive.TotalSize <= 0) return (null, null);
+            return ((double)drive.AvailableFreeSpace / drive.TotalSize, drive.AvailableFreeSpace / 1e9);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return (null, null);
+        }
+    }
+
+    /// <summary>
+    /// Counts entries in the Run keys and Startup folders, minus the ones switched off in Task Manager or
+    /// Settings (Explorer's StartupApproved lists; an odd first byte means disabled). Packaged apps'
+    /// startup tasks aren't counted, so this is a lower bound.
+    /// </summary>
+    private static int? CountStartupApps()
+    {
+        const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string Run32 = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+        const string Approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+        try
+        {
+            var count = 0;
+            count += CountEnabled(Registry.CurrentUser, ValueNames(Registry.CurrentUser, Run), Approved + "Run");
+            count += CountEnabled(Registry.LocalMachine, ValueNames(Registry.LocalMachine, Run), Approved + "Run");
+            count += CountEnabled(Registry.LocalMachine, ValueNames(Registry.LocalMachine, Run32), Approved + "Run32");
+            count += CountEnabled(Registry.CurrentUser, FolderEntries(Environment.SpecialFolder.Startup), Approved + "StartupFolder");
+            count += CountEnabled(Registry.LocalMachine, FolderEntries(Environment.SpecialFolder.CommonStartup), Approved + "StartupFolder");
+            return count;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
+        }
+
+        static IEnumerable<string> ValueNames(RegistryKey hive, string path)
+        {
+            using var key = hive.OpenSubKey(path);
+            return key?.GetValueNames().Where(n => n.Length > 0).ToArray() ?? [];
+        }
+
+        static IEnumerable<string> FolderEntries(Environment.SpecialFolder folder)
+        {
+            var path = Environment.GetFolderPath(folder);
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return [];
+            return Directory.EnumerateFiles(path)
+                .Select(Path.GetFileName)
+                .Where(n => n is not null && !n.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))!;
+        }
+
+        static int CountEnabled(RegistryKey hive, IEnumerable<string> names, string approvedPath)
+        {
+            using var approved = hive.OpenSubKey(approvedPath);
+            return names.Count(name => approved?.GetValue(name) is not byte[] { Length: > 0 } flags || flags[0] % 2 == 0);
+        }
+    }
+
+    private static int? ReadDword(RegistryKey hive, string path, string name)
+    {
+        try
+        {
+            using var key = hive.OpenSubKey(path);
+            return key?.GetValue(name) is int value ? value : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
+    private static bool KeyExists(RegistryKey hive, string path)
+    {
+        try
+        {
+            using var key = hive.OpenSubKey(path);
+            return key is not null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Keep Pasty out of Alt+Tab and Task View; it's a companion, not a window you switch to.</summary>
     public static void HideFromAltTab(IntPtr hwnd)
     {
@@ -193,6 +326,19 @@ internal sealed class WindowsPlatform : IPlatformServices
 
     [StructLayout(LayoutKind.Sequential)]
     private struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public uint BatteryLifeTime;
+        public uint BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll")] private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS status);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetCurrentPackageFullName(ref int length, char[]? name);
     [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LASTINPUTINFO info);

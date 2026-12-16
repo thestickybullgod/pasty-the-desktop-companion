@@ -27,7 +27,11 @@ character assets are used or redistributed.
 - 📴 **Works completely offline.** Personality, jokes, tips and commands need no network.
 - 🤖 **Optional AI brain** (Claude). Off by default; falls back to offline if anything goes wrong.
 - 🔒 **Privacy-first.** App and clipboard awareness are opt-in, reduced to a category on the spot
-  ("code editor", "a link"), and never stored or sent anywhere.
+  ("code editor", "a link"), and never stored or sent anywhere. A small eye beside Pasty shows whenever
+  it's observing; click it to pause.
+- 💡 **Tips for your computer** (opt-in): a nearly full drive with Storage Sense off, a restart that's weeks
+  overdue, lots of copying with clipboard history off, a long focus stretch with notifications on. A few a
+  day at most, each with a button to the right setting and a "How did you know?" answer.
 - 😴 **Built to run all day**: naps when you're away, hides during full-screen games and presentations,
   snooze from the tray, never repeats a joke within an hour, and throttles its animation frame rate.
 - ⏰ **Reminders**: "remind me in 20 minutes to stretch", `/remind at 3pm call mom`. They survive restarts.
@@ -92,7 +96,8 @@ Known limits:
 | Drag | Moves (and lands with a hop) |
 | Click | Gets poked. Keep poking and see what happens. |
 | Double-click, or Ctrl+Alt+P anywhere | Opens the ask box |
-| Right-click / tray icon | Menu: ask, joke, snooze, hide, settings, exit |
+| Right-click / tray icon | Menu: ask, joke, snooze, hide, pause observing, settings, exit |
+| Click the little eye beside Pasty | Pauses observing for an hour (click again to resume) |
 | Launch Pasty again | The running Pasty comes forward to listen |
 | `Pasty --settings` | Opens settings |
 

@@ -22,7 +22,7 @@
 
         <Border x:Name="Card" Background="{StaticResource BubbleFill}" BorderBrush="{StaticResource BubbleStroke}" BorderThickness="1.5"
                 CornerRadius="12" Padding="14,10,8,12" BoxShadow="0 2 12 0 #40000000">
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto">
                 <TextBlock x:Name="Message" TextWrapping="Wrap" FontSize="14" LineHeight="20"
                            Foreground="{StaticResource BubbleText}" Margin="0,2,6,0" />
 
@@ -45,6 +45,24 @@
                         <Path Data="M 0,0 L 12,6 L 0,12 L 2,6 Z" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Button>
                 </Grid>
+
+                <!-- Tips: what to do about it, how Pasty knew, and two ways to say no. Colours set in code (Spooky). -->
+                <WrapPanel x:Name="TipPanel" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" IsVisible="False">
+                    <WrapPanel.Styles>
+                        <Style Selector="Button.tip">
+                            <Setter Property="FontSize" Value="12" />
+                            <Setter Property="Padding" Value="8,3" />
+                            <Setter Property="Margin" Value="0,4,6,0" />
+                            <Setter Property="CornerRadius" Value="10" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="Cursor" Value="Hand" />
+                        </Style>
+                    </WrapPanel.Styles>
+                    <Button x:Name="TipActionButton" Classes="tip primary" />
+                    <Button x:Name="TipHowButton" Classes="tip" Content="How did you know?" />
+                    <Button x:Name="TipNotNowButton" Classes="tip" Content="Not now" />
+                    <Button x:Name="TipNeverButton" Classes="tip" Content="Never this tip" />
+                </WrapPanel>
             </Grid>
         </Border>
 

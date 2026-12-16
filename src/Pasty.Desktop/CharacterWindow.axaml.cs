@@ -8,6 +8,15 @@ using Pasty.Desktop.Platform;
 
 namespace Pasty.Desktop;
 
+/// <summary>What the observing badge shows.</summary>
+public enum ObservingState
+{
+    /// <summary>Nothing is being observed: no badge.</summary>
+    Off,
+    On,
+    Paused,
+}
+
 /// <summary>
 /// The small transparent, always-on-top window Pasty lives in. Handles pointer input and placement
 /// only; what Pasty says and does is decided by <see cref="PastyCompanion"/>.
@@ -48,6 +57,12 @@ public partial class CharacterWindow : Window
         Avatar.PointerPressed += OnPointerPressed;
         Avatar.PointerMoved += OnPointerMoved;
         Avatar.PointerReleased += OnPointerReleased;
+        ObservingBadge.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            e.Handled = true;
+            ObservingBadgeClicked?.Invoke(this, EventArgs.Empty);
+        };
 
         Opened += (_, _) =>
         {
@@ -63,6 +78,16 @@ public partial class CharacterWindow : Window
     public event EventHandler? DragStarted;
     public event EventHandler? Moved;
     public event EventHandler? MenuRequested;
+    public event EventHandler? ObservingBadgeClicked;
+
+    /// <summary>Shows the eye while observing, the pause sign while paused, nothing when off.</summary>
+    public void SetObserving(ObservingState state, string tooltip)
+    {
+        ObservingBadge.IsVisible = state != ObservingState.Off;
+        EyeGlyph.IsVisible = state == ObservingState.On;
+        PauseGlyph.IsVisible = state == ObservingState.Paused;
+        ToolTip.SetTip(ObservingBadge, tooltip);
+    }
 
     /// <summary>Eye tracking polls the cursor, so it only runs while Pasty is awake and visible.</summary>
     public bool TrackCursor

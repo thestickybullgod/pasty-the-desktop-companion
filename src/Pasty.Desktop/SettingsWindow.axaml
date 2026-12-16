@@ -225,7 +225,7 @@
                         <TextBlock Classes="icon" Text="🔒" />
                         <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center">
                             <TextBlock Classes="title" FontWeight="SemiBold" Text="Pasty's privacy promise" />
-                            <TextBlock Classes="desc" Text="Everything on this page is off until you turn it on, and Pasty works fully without it. Observations are reduced to a category on the spot (e.g. &quot;code editor&quot;, &quot;a link&quot;): no window titles, no clipboard text, nothing written to disk. Nothing leaves your computer unless you also enable &quot;Share context with AI&quot; on the Brain page." />
+                            <TextBlock Classes="desc" Text="Everything on this page is off until you turn it on, and Pasty works fully without it. Observations are reduced to a category on the spot (e.g. &quot;code editor&quot;, &quot;a link&quot;): no window titles, no clipboard text, nothing written to disk. Nothing leaves your computer unless you also enable &quot;Share context with AI&quot; on the Brain page, and tips never leave it at all. While Pasty observes anything, a small eye sits beside it; click it to pause." />
                         </StackPanel>
                     </Grid></Border>
 
@@ -245,6 +245,80 @@
                             <TextBlock Classes="desc" x:Name="ClipboardDescription" />
                         </StackPanel>
                         <ToggleSwitch IsChecked="{Binding WatchClipboard}" />
+                    </Grid></Border>
+
+                    <TextBlock Classes="section" Text="Tips" />
+                    <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock Classes="icon" Text="💡" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Classes="title" Text="Suggest tips for my computer" />
+                            <TextBlock Classes="desc" Text="Now and then, Pasty suggests a setting or shortcut that fits what your computer is doing: a nearly full drive, a long-overdue restart, lots of copying with clipboard history off. A few a day at most, only when you pause, and every tip can tell you how Pasty knew." />
+                        </StackPanel>
+                        <ToggleSwitch IsChecked="{Binding TipsEnabled}" />
+                    </Grid></Border>
+                    <StackPanel x:Name="TipGroups" Margin="24,0,0,0">
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="🩺" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="System health" />
+                                <TextBlock Classes="desc" x:Name="HealthDescription" />
+                            </StackPanel>
+                            <ToggleSwitch IsChecked="{Binding TipsSystemHealth}" />
+                        </Grid></Border>
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="🔋" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="Battery" />
+                                <TextBlock Classes="desc" x:Name="PowerDescription" />
+                            </StackPanel>
+                            <ToggleSwitch IsChecked="{Binding TipsPower}" />
+                        </Grid></Border>
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="🔁" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="Work habits" />
+                                <TextBlock Classes="desc" x:Name="HabitsDescription" />
+                            </StackPanel>
+                            <ToggleSwitch IsChecked="{Binding TipsHabits}" />
+                        </Grid></Border>
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="🔢" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="Tips per day" />
+                                <TextBlock Classes="desc" Text="The most Pasty will suggest in a day. If you keep waving tips away, Pasty waits longer between them on its own." />
+                            </StackPanel>
+                            <ComboBox x:Name="TipsPerDayChoice" Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </Grid></Border>
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="🔕" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="Muted tips" />
+                                <TextBlock Classes="desc" x:Name="MutedTipsStatus" />
+                            </StackPanel>
+                            <Button x:Name="UnmuteTipsButton" Grid.Column="2" Content="Bring them back" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </Grid></Border>
+                    </StackPanel>
+
+                    <TextBlock Classes="section" Text="Pausing" />
+                    <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock Classes="icon" Text="⏸️" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Classes="title" Text="Pause observing" />
+                            <TextBlock Classes="desc" x:Name="PauseStatus" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button x:Name="PauseHourButton" Content="1 hour" />
+                            <Button x:Name="PauseTomorrowButton" Content="Until tomorrow" />
+                            <Button x:Name="ResumeButton" Content="Resume" />
+                        </StackPanel>
+                    </Grid></Border>
+                    <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock Classes="icon" Text="⌨️" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Classes="title" Text="Pause shortcut" />
+                            <TextBlock Classes="desc" x:Name="PauseHotkeyStatus" />
+                        </StackPanel>
+                        <ComboBox x:Name="PauseHotkeyChoice" Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="12,0,0,0" />
                     </Grid></Border>
 
                     <TextBlock Classes="section" Text="Right now" />

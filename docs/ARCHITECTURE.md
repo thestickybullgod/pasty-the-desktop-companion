@@ -9,6 +9,7 @@ src/
     Brains/             IPastyBrain, OfflineBrain, PastyConversation (routing + fallback)
     Commands/           slash-command registry
     Context/            IContextSource, ContextHub (consent chokepoint), classifiers
+    Tips/               TipCatalog (rules as data), TipEngine (pacing), UsageTracker, SystemSnapshot
     Platform/           IPlatformServices: what the OS must provide
     Plugins/            IPastyPlugin, loader, built-in commands (written as a plugin)
     Settings/           PastySettings, SettingsStore (JSON)
@@ -33,7 +34,15 @@ to `OfflineBrain` if the brain throws.
 `IContextSource` only while its consent flag is on and stops it when the flag goes off. Sources reduce
 raw data to a category (`ContextSignal`) before raising it; nothing downstream sees window titles or
 clipboard text. Context reaches an AI brain only if `ShareContextWithAi` is also on, and then only the
-app category.
+app category. `ObservingPausedUntil` stops every source at once, whatever its consent says; the observing
+badge on `CharacterWindow` shows whenever a source runs.
+
+**Tips are rules, not surveillance.** A `TipRule` reads a `SystemSnapshot` (OS settings and counters from
+`IPlatformServices.GetSystemState`, read only for the consented `TipGroup`s by `SystemStateSource`) and
+`UsageStats` (counts that `UsageTracker` derives from the existing context signals, in memory, for an
+hour). Unknown values are null and never trigger a tip. `TipEngine` paces them: a daily limit, a minimum
+gap that doubles while tips keep being waved away, per-tip cooldowns, "not now" and "never". Only tip ids
+and times are persisted (`tips.json`).
 
 **Cheap enough to run all day.** `PastyAnimator` reports a `RecommendedFps` (8 asleep, 20 idle,
 30–40 while active) and the avatar's frame timer follows it; animation stops entirely while hidden.
@@ -50,6 +59,9 @@ It never adds new capabilities, never flashes, and is covered by a test that rej
 ## Extending
 
 - **New lines:** add to `Lines` / `HalloweenLines`. Spice 0–2 is gated by the sarcasm slider.
+- **New tip:** add a `TipRule` to `TipCatalog.All` (order is priority) with a `HowIKnew` explanation. If it
+  needs new system state, add a nullable field to `SystemSnapshot` and read it in each platform's
+  `GetSystemState`, only for the rule's group.
 - **New season:** add to `Season`, extend `SeasonCalendar`, add a lines class, and give
   `PastyAvatar.Season` a costume.
 - **New brain:** implement `IPastyBrain` and throw `BrainException` with an in-character message for

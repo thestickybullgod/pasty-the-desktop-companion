@@ -76,6 +76,27 @@ public sealed class PastySettings
     // Awareness: opt-in only
     public bool WatchActiveApp { get; set; }
     public bool WatchClipboard { get; set; }
+    /// <summary>
+    /// Pauses all observation (app awareness, copy reactions, system checks) until this time.
+    /// Sources stop the moment it's set and restart when it passes. Null = not paused.
+    /// </summary>
+    public DateTime? ObservingPausedUntil { get; set; }
+    /// <summary>Global shortcut that pauses observing for an hour, or resumes it ("" = off). Windows only.</summary>
+    public string PauseHotkey { get; set; } = "";
+
+    // Tips: opt-in suggestions for getting more out of your computer
+    /// <summary>Master switch. Off by default; the group switches below only matter when it's on.</summary>
+    public bool TipsEnabled { get; set; }
+    /// <summary>Disk space, Storage Sense, uptime, pending updates, startup apps.</summary>
+    public bool TipsSystemHealth { get; set; } = true;
+    /// <summary>Battery level and energy saver.</summary>
+    public bool TipsPower { get; set; } = true;
+    /// <summary>App switching, long stretches, copying. Needs app awareness and/or copy reactions to be on.</summary>
+    public bool TipsHabits { get; set; } = true;
+    /// <summary>At most this many tips a day.</summary>
+    public int TipsPerDay { get; set; } = 3;
+
+    public bool IsObservingPaused(DateTime now) => ObservingPausedUntil is { } until && now < until;
 
     // Brain
     public BrainKind Brain { get; set; } = BrainKind.Offline;

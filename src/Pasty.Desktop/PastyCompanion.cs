@@ -15,6 +15,7 @@ using Pasty.Core.Plugins;
 using Pasty.Core.Reminders;
 using Pasty.Core.Seasons;
 using Pasty.Core.Settings;
+using Pasty.Core.Tips;
 using Pasty.Core.Wellbeing;
 using Pasty.Desktop.Character;
 using Pasty.Desktop.Services;
@@ -44,7 +45,13 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     private readonly ReminderBook _reminders = new(Path.Combine(SettingsStore.DefaultDirectory, "reminders.json"));
     private readonly RemindersPlugin _remindersPlugin;
     private readonly BreakTracker _breaks = new();
+    private readonly SystemStateSource _systemState;
+    private readonly UsageTracker _usage = new();
+    private readonly TipEngine _tips = new(new TipBook(Path.Combine(SettingsStore.DefaultDirectory, "tips.json")));
+    private Tip? _currentTip;
+    private bool _tipEngaged;
     private GlobalHotkey? _hotkey;
+    private GlobalHotkey? _pauseHotkey;
     private TrayIcon? _tray;
     private SettingsWindow? _settingsWindow;
     private CancellationTokenSource? _pendingAsk;
@@ -75,6 +82,8 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         _activeApp = new ActiveAppSource(platform);
         _context.Register(_activeApp);
         _context.Register(new ClipboardSource(platform, () => _window.Clipboard));
+        _systemState = new SystemStateSource(platform, () => _settings);
+        _context.Register(_systemState);
         _context.Signal += OnContextSignal;
 
         _presence = new PresenceMonitor(platform);
@@ -115,6 +124,8 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
 
         _hotkey = new GlobalHotkey(_window);
         _hotkey.Pressed += BeginAsk;
+        _pauseHotkey = new GlobalHotkey(_window, GlobalHotkey.PauseId);
+        _pauseHotkey.Pressed += TogglePause;
 
         UpdateLook();
         ApplySettings(_settings, save: false);
@@ -172,8 +183,11 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             settings.WindowLeft = _settings.WindowLeft;
             settings.WindowTop = _settings.WindowTop;
             settings.FirstRunComplete = _settings.FirstRunComplete;
+            settings.ObservingPausedUntil = _settings.ObservingPausedUntil;   // paused from the menu, badge or shortcut
         }
 
+        var tipsTurnedOn = settings.TipsEnabled && !_settings.TipsEnabled;
+        var tipGroupsChanged = TipEngine.EnabledGroups(settings) != TipEngine.EnabledGroups(_settings);
         _settings = settings;
         _personality.Settings = settings;
 
@@ -182,6 +196,8 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         _window.ApplyScale(settings.Scale);
         _presence.AwayAfter = TimeSpan.FromMinutes(Math.Max(0, settings.SleepAfterMinutes));
         _context.Apply(settings);
+        ForgetWhatIsNoLongerAllowed();
+        if (tipGroupsChanged) _systemState.Refresh();
         UpdateLook();
 
         ReducedMotion = settings.Motion == MotionPreference.Reduced
@@ -190,6 +206,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         _bubble.InstantText = ReducedMotion;
 
         _hotkey?.Set(settings.AskHotkey);
+        _pauseHotkey?.Set(settings.PauseHotkey);
         if (_tray is not null) _tray.Menu = BuildNativeMenu();   // the Ask entry shows the shortcut
 
         if (brainChanged)
@@ -211,7 +228,22 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         }
 
         UpdateVisibility();
+        UpdateObserving();
         if (save) _store.Save(settings);
+
+        if (tipsTurnedOn && save)
+            Speak(new Utterance("Tips are on! I'll keep them rare, and you can always ask how I knew. "
+                + "Click my little eye to pause me anytime.", PastyReaction.Happy), prompted: true);
+    }
+
+    /// <summary>
+    /// Habit counters only hold what their sources are still allowed to see: turning a source off,
+    /// turning habit tips off, or pausing wipes the matching counters right away.
+    /// </summary>
+    private void ForgetWhatIsNoLongerAllowed()
+    {
+        var habits = (TipEngine.EnabledGroups(_settings) & TipGroup.Habits) != 0 && !_settings.IsObservingPaused(DateTime.Now);
+        _usage.Forget(apps: !habits || !_settings.WatchActiveApp, copies: !habits || !_settings.WatchClipboard);
     }
 
     /// <summary>
@@ -259,6 +291,9 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     /// <summary>Why the ask shortcut isn't working (taken by another app, not on Windows), or null.</summary>
     public string? HotkeyProblem => _hotkey?.Problem;
 
+    /// <summary>Why the pause shortcut isn't working, or null.</summary>
+    public string? PauseHotkeyProblem => _pauseHotkey?.Problem;
+
     /// <summary>Someone launched Pasty again while it was running: come forward and listen.</summary>
     public void OpenAskFromOutside() => BeginAsk();
 
@@ -280,6 +315,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             if (prompted) _sayWhenVisible = utterance;
             return;
         }
+        _currentTip = null;   // anything said replaces a tip on screen; that's not the user ignoring it
 
         if (_window.Avatar.State == PastyState.Sleeping)
             _window.TrackCursor = true;
@@ -302,6 +338,10 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
 
     private void OnContextSignal(ContextSignal signal)
     {
+        // Counted whether or not Pasty can talk right now; only kept while habit tips are on.
+        if ((TipEngine.EnabledGroups(_settings) & TipGroup.Habits) != 0)
+            _usage.Record(signal, DateTime.Now);
+
         if (!CanVolunteer()) return;
         if (_personality.React(signal) is { } utterance)
             Speak(utterance, prompted: false);
@@ -331,6 +371,9 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         }
 
         var now = DateTime.Now;
+        if (_settings.ObservingPausedUntil is { } pausedUntil && now >= pausedUntil)
+            ResumeObserving(announce: false);
+
         if (DeliverDueReminders(now)) return;
 
         // Tracked even when Pasty can't speak, so a break taken during a full-screen game still counts.
@@ -341,8 +384,156 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
             return;
         }
 
+        if (TryOfferTip(now)) return;
+
         if (_personality.IdleInterval is { } interval && DateTime.Now - _lastSpoke >= interval && CanVolunteer())
             Speak(_personality.IdleRemark(), prompted: false);
+    }
+
+    // ---------------------------------------------------------------- tips
+
+    /// <summary>Tips wait for a natural pause: the user has stopped typing or clicking for a moment.</summary>
+    private static readonly TimeSpan TipPause = TimeSpan.FromSeconds(10);
+
+    private TipOs Os => OperatingSystem.IsWindows() ? TipOs.Windows : OperatingSystem.IsLinux() ? TipOs.Linux : TipOs.Any;
+
+    private bool TryOfferTip(DateTime now)
+    {
+        if (!_settings.TipsEnabled || _settings.IsObservingPaused(now) || !CanVolunteer()) return false;
+        // Unknown idle time (e.g. Wayland): no way to wait for a pause, so rely on the gaps alone.
+        if (Platform.GetIdleTime() is { } idle && idle < TipPause) return false;
+
+        var inputs = new TipInputs(_systemState.Latest, _usage.Snapshot(now), now, Os);
+        if (_tips.Next(_settings, inputs) is not { } tip) return false;
+
+        _tips.Shown(tip, now);
+        _lastSpoke = now;
+        _currentTip = tip;
+        _tipEngaged = false;
+        _bubble.ShowTip(Character.Format(tip.Text), tip.ActionLabel, offerHow: true);
+        _window.Avatar.SetState(PastyState.Talking);
+        _window.Avatar.React(tip.Rule.Reaction);
+        return true;
+    }
+
+    private void OnTipResponded(object? sender, TipResponse response)
+    {
+        if (_currentTip is not { } tip) return;
+        var now = DateTime.Now;
+        switch (response)
+        {
+            case TipResponse.Action:
+                _currentTip = null;
+                _tips.Engaged();
+                OpenTarget(tip.ActionTarget);
+                _bubble.HideBubble();
+                _window.Avatar.React(PastyReaction.Happy);
+                break;
+            case TipResponse.HowDidYouKnow:
+                _tipEngaged = true;
+                _tips.Engaged();
+                _window.Avatar.SetState(PastyState.Talking);
+                _bubble.ShowTip("How I knew: " + tip.HowIKnew
+                    + " That's all I looked at. Tips can be switched off in Settings → Awareness & privacy.",
+                    tip.ActionLabel, offerHow: false);
+                break;
+            case TipResponse.NotNow:
+                _currentTip = null;
+                _tips.NotNow(tip.Id, now);
+                Speak(new Utterance("Okay! I'll keep that one to myself for a few days."), prompted: true);
+                break;
+            case TipResponse.Never:
+                _currentTip = null;
+                _tips.Never(tip.Id);
+                Speak(new Utterance("Got it. Never again. (Settings can bring it back if you change your mind.)", PastyReaction.Wave), prompted: true);
+                break;
+            case TipResponse.Closed:
+            case TipResponse.TimedOut:
+                _currentTip = null;
+                if (!_tipEngaged) _tips.Ignored();
+                break;
+        }
+    }
+
+    /// <summary>Opens a settings page (ms-settings:…) or folder from a tip's button.</summary>
+    private static void OpenTarget(string? target)
+    {
+        if (string.IsNullOrEmpty(target)) return;
+        try
+        {
+            if (OperatingSystem.IsWindows())
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", [target]) { UseShellExecute = false });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Program.LogInfo("Couldn't open a tip's target: " + ex.Message);
+        }
+    }
+
+    /// <summary>Settings → "Bring back muted tips".</summary>
+    public void UnmuteTips() => _tips.UnmuteAll();
+
+    public int MutedTipCount => _tips.MutedCount;
+
+    // ---------------------------------------------------------------- pausing observation
+
+    /// <summary>True when at least one awareness feature is switched on (whether or not it's paused).</summary>
+    public bool HasAnythingToObserve => _context.Sources.Any(s => s.IsConsented(_settings));
+
+    public void PauseObserving(TimeSpan duration)
+    {
+        _settings.ObservingPausedUntil = DateTime.Now + duration;
+        _context.Apply(_settings);
+        ForgetWhatIsNoLongerAllowed();
+        _store.Save(_settings);
+        UpdateObserving();
+    }
+
+    public void ResumeObserving(bool announce = true)
+    {
+        _settings.ObservingPausedUntil = null;
+        _context.Apply(_settings);
+        _store.Save(_settings);
+        UpdateObserving();
+        if (announce) Speak(new Utterance("Eyes open again. 👀", PastyReaction.Wave), prompted: true);
+    }
+
+    /// <summary>The pause shortcut and the badge: pause for an hour, or resume if paused.</summary>
+    private void TogglePause()
+    {
+        Summon();
+        if (_settings.IsObservingPaused(DateTime.Now))
+        {
+            ResumeObserving();
+            return;
+        }
+        if (!HasAnythingToObserve)
+        {
+            Speak(new Utterance("I'm not observing anything right now, so there's nothing to pause. Promise."), prompted: true);
+            return;
+        }
+        PauseObserving(TimeSpan.FromHours(1));
+        Speak(new Utterance($"Eyes closed until {DateTime.Now.AddHours(1):t}. I'm not looking. Not even a little. 🙈"), prompted: true);
+    }
+
+    /// <summary>Keeps the badge, tray tooltip and menu honest about what Pasty is observing.</summary>
+    private void UpdateObserving()
+    {
+        var now = DateTime.Now;
+        if (_settings.IsObservingPaused(now) && HasAnythingToObserve)
+        {
+            _window.SetObserving(ObservingState.Paused,
+                $"Not observing anything until {_settings.ObservingPausedUntil:t}. Click to resume.");
+        }
+        else
+        {
+            var running = _context.Sources.Where(_context.IsRunning).Select(s => s.Description).ToList();
+            _window.SetObserving(running.Count == 0 ? ObservingState.Off : ObservingState.On,
+                $"{Character.Name} is noticing:\n• " + string.Join("\n• ", running) + "\n\nClick to pause for an hour.");
+        }
+        UpdateVisibility();
     }
 
     /// <summary>
@@ -453,9 +644,10 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         }
 
         if (_tray is not null)
-            _tray.ToolTipText = _snoozedUntil is { } until ? $"{Character.Name} (snoozing until {until:t})"
+            _tray.ToolTipText = (_snoozedUntil is { } until ? $"{Character.Name} (snoozing until {until:t})"
                 : _hiddenByUser ? $"{Character.Name} (hidden; click to bring back)"
-                : Character.Name;
+                : Character.Name)
+                + (_settings.IsObservingPaused(DateTime.Now) && HasAnythingToObserve ? $" · observing paused until {_settings.ObservingPausedUntil:t}" : "");
         if (_tray is not null) _tray.Menu = BuildNativeMenu();
     }
 
@@ -488,6 +680,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         };
         _presence.Returned += away =>
         {
+            _usage.Returned(DateTime.Now);
             if (_window.Avatar.State != PastyState.Sleeping) return;
             _window.Avatar.SetState(PastyState.Idle);
             _window.TrackCursor = _window.IsVisible;
@@ -527,6 +720,8 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         _window.MenuRequested += (_, _) => ShowContextMenu();
 
         _bubble.Asked += OnAsked;
+        _bubble.TipResponded += OnTipResponded;
+        _window.ObservingBadgeClicked += (_, _) => TogglePause();
         _bubble.FinishedTyping += (_, _) =>
         {
             if (_window.Avatar.State == PastyState.Talking)
@@ -576,6 +771,19 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         entries.Add(_window.IsVisible
             ? new($"Hide {Character.Name}", () => { _hiddenByUser = true; UpdateVisibility(); })
             : new($"Show {Character.Name}", Summon));
+        if (_settings.IsObservingPaused(DateTime.Now) && HasAnythingToObserve)
+        {
+            entries.Add(new($"Resume observing (paused until {_settings.ObservingPausedUntil:t})", () => ResumeObserving()));
+        }
+        else if (HasAnythingToObserve)
+        {
+            var shortcut = _pauseHotkey?.Active is { } pauseKeys ? $" ({pauseKeys})" : "";
+            entries.Add(new("Pause observing" + shortcut, Children:
+            [
+                new("For 1 hour", () => PauseObserving(TimeSpan.FromHours(1))),
+                new("Until tomorrow", () => PauseObserving(DateTime.Today.AddDays(1).AddHours(8) - DateTime.Now)),
+            ]));
+        }
         entries.Add(MenuEntry.Separator);
         entries.Add(new("Settings", OpenSettings));
         entries.Add(new("Exit", Exit));
@@ -680,6 +888,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     {
         _heartbeat.Stop();
         _hotkey?.Dispose();
+        _pauseHotkey?.Dispose();
         _pendingAsk?.Cancel();
         _presence.Dispose();
         _context.Dispose();

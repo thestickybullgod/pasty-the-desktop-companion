@@ -27,7 +27,7 @@ WHAT PASTY DOES
 • Built to live with all day: naps when you're away, hides during full-screen games and presentations, snoozes on request, and never repeats a joke within the hour
 
 PRIVATE BY DESIGN
-Pasty collects nothing. No account, no telemetry, no ads. Its personality works completely offline. Optional awareness features (noticing which kind of app you're using, or that you copied something) are off until you turn them on, and what Pasty notices is reduced to a category, such as "code editor" or "a link", then forgotten.
+Pasty collects nothing. No account, no telemetry, no ads. Its personality works completely offline. Optional awareness features (noticing which kind of app you're using, or that you copied something) are off until you turn them on, and what Pasty notices is reduced to a category, such as "code editor" or "a link", then forgotten. Optional tips suggest a setting or shortcut that fits what your computer is doing, and always tell you how Pasty knew. Pause observing anytime with one click.
 
 ABOUT THE AI FEATURES
 Pasty's built-in brain is not AI: it's a hand-written personality that runs offline. If you want Pasty to answer real questions, you can connect an AI brain in Settings → Brain:

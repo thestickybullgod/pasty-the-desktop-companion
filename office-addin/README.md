@@ -21,8 +21,9 @@ same computer, only a short label such as `word.letter`. See [the design](../doc
      path under File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs (tick
      "Show in Menu"), restart Word, then Home → Add-ins → Shared Folder.
 3. Click **Pasty** on the Home tab. In newer versions of Word it may only be listed under
-   Home → **Add-ins** until you open it once. The pane should say **Connected to Pasty**. Tick **Start with Word** so it
-   keeps noticing in the background, even with the pane closed.
+   Home → **Add-ins** until you open it once. The pane should say **Connected to Pasty**. Tick **Open with this document** so it
+   keeps noticing whenever that document opens, even with the pane closed. Office keeps this setting per
+   document, and only for saved documents.
 
 ## What it notices
 

@@ -69,3 +69,30 @@ public class ExcelAddinTests
         Assert.Equal(ExcelSignals.All.OrderBy(s => s), sent.OrderBy(s => s));
     }
 }
+
+public class OfficeTipPacingTests
+{
+    private static readonly DateTime Now = new(2026, 12, 15, 14, 0, 0);
+
+    [Fact]
+    public void Office_tips_follow_another_tip_after_ten_minutes_not_the_long_gap()
+    {
+        var engine = new TipEngine(new TipBook(null));
+        var settings = new PastySettings { TipsEnabled = true, WordAddin = true, TipsHabits = true };
+        var startup = new TipInputs(SystemSnapshot.Unknown with { StartupAppCount = 12 }, UsageStats.None, Now, TipOs.Windows);
+        var general = engine.Next(settings, startup)!;
+        engine.Shown(general, Now);
+        engine.Ignored();
+
+        TipInputs Letter(DateTime at) => new(SystemSnapshot.Unknown, UsageStats.None with { OfficeSignals = [WordSignals.Letter] }, at, TipOs.Windows);
+        Assert.Null(engine.Next(settings, Letter(Now.AddMinutes(5))));
+        Assert.Equal("tip-word.letter", engine.Next(settings, Letter(Now + TipEngine.OfficeGap))?.Id);
+
+        engine.Shown(engine.Next(settings, Letter(Now.AddMinutes(10)))!, Now.AddMinutes(10));
+        Assert.Null(engine.Next(settings, Letter(Now.AddMinutes(30))));   // its own cooldown still applies
+        var table = new TipInputs(SystemSnapshot.Unknown, UsageStats.None with { OfficeSignals = [WordSignals.Table] }, Now.AddMinutes(30), TipOs.Windows);
+        Assert.Equal("tip-word.table", engine.Next(settings, table)?.Id);
+        // ...but system tips still wait for the long gap.
+        Assert.Null(engine.Next(settings, startup with { Now = Now.AddMinutes(30) }));
+    }
+}

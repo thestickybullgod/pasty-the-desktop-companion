@@ -19,7 +19,8 @@ file names. See [PRIVACY.md](../../PRIVACY.md).
      path under File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs (tick
      "Show in Menu"), restart Excel, then Home → Add-ins → Shared Folder.
 3. Click **Pasty** on the Home tab (or find it under Home → **Add-ins** the first time). The pane should say
-   **Connected to Pasty**. Tick **Start with Excel** so it keeps noticing with the pane closed.
+   **Connected to Pasty**. Tick **Open with this workbook** so it keeps noticing whenever
+   that workbook opens, even with the pane closed (Office keeps this per saved workbook).
 
 ## What it notices
 

@@ -64,6 +64,11 @@ public sealed class TipEngine
     /// <summary>Minimum time between any two tips while the user is engaging with them.</summary>
     public static readonly TimeSpan BaseGap = TimeSpan.FromMinutes(90);
     public static readonly TimeSpan MaxGap = TimeSpan.FromHours(24);
+    /// <summary>
+    /// Word and Excel tips were invited (the add-in is installed and its pane opened), so they follow any tip
+    /// after this, without the backing-off gap; each still has a cooldown of days, and they have their own daily limit.
+    /// </summary>
+    public static readonly TimeSpan OfficeGap = TimeSpan.FromMinutes(10);
     /// <summary>"Not now" puts a tip away for this long.</summary>
     public static readonly TimeSpan NotNowSnooze = TimeSpan.FromDays(3);
     /// <summary>Tips waved away in a row before the gap starts doubling.</summary>
@@ -120,12 +125,17 @@ public sealed class TipEngine
 
         var now = inputs.Now;
         var data = _book.Data;
-        if (ShownToday(now) >= Math.Max(1, settings.TipsPerDay)) return null;
-        if (data.RecentShows.Count > 0 && now - data.RecentShows.Max() < CurrentGap) return null;
+        var perDay = Math.Max(1, settings.TipsPerDay);
+        var sinceLast = data.RecentShows.Count > 0 ? now - data.RecentShows.Max() : TimeSpan.MaxValue;
+        var officeShownToday = data.LastShown.Count(s => s.Value.Date == now.Date && _rules.Any(r => r.Id == s.Key && r.Group == TipGroup.Office));
+        var generalOpen = ShownToday(now) - officeShownToday < perDay && sinceLast >= CurrentGap;
+        var officeOpen = officeShownToday < perDay && sinceLast >= OfficeGap;
+        if (!generalOpen && !officeOpen) return null;
 
         foreach (var rule in _rules)
         {
             if ((groups & rule.Group) == 0) continue;
+            if (!(rule.Group == TipGroup.Office ? officeOpen : generalOpen)) continue;
             if (rule.Os != TipOs.Any && rule.Os != inputs.Os) continue;
             if (data.Muted.Contains(rule.Id)) continue;
             if (data.SnoozedUntil.TryGetValue(rule.Id, out var snoozed) && now < snoozed) continue;

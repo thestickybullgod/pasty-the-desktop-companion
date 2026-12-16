@@ -9,3 +9,16 @@ TestResults/
 
 # Internal notes for other sessions; not for the public repo
 docs/website-handoff.md
+docs/HANDOFF-COPILOT.md
+docs/HANDOFF-RELEASE-1.5.0.md
+
+# Signing certificates and keys: never in the repo
+*.pfx
+*.p12
+*.cer
+*.pem
+*.key
+
+# Tooling folders
+node_modules/
+.vscode/

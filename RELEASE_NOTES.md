@@ -1,3 +1,23 @@
+# Pasty the Desktop Companion 1.4.0
+
+**It looks like you're using a computer. Would you like help with that?**
+
+- **Tips for your computer** (opt-in, off by default). Now and then Pasty suggests a setting or shortcut that fits
+  what your computer is doing: a drive filling up with Storage Sense off, a restart that's weeks overdue, an update
+  waiting to finish, too many startup apps, a low battery with energy saver off, lots of copying with clipboard
+  history off, a long focus stretch with notifications on. Each tip has a button to the right Windows setting,
+  "How did you know?", "Not now" and "Never this tip". A few a day at most, only when you pause, and fewer if you
+  keep waving them away.
+- **Tips for the app you're in.** After a while in Word, Excel, PowerPoint, your code editor, terminal, browser,
+  mail or chat app, Pasty may ask, in the grand tradition: "It looks like you're writing something. Want a tip?"
+- **`/tip`** gives a shortcut for the app you're in, or name one: `/tip excel`, `/tip terminal`.
+- **Pause observing** for an hour or until tomorrow, from Pasty's menu, Settings, an optional shortcut, or the new
+  little eye beside Pasty, which shows whenever Pasty is observing anything.
+- **Plugins** can add tip packs for other apps.
+- A one-time hello for new users, in the style of a certain paperclip.
+- Privacy policy updated: what tips read, and the new `tips.json` (tip names and times only).
+
+---
 # Pasty the Desktop Companion 1.3.1
 
 **Posty has entered the chat.**

@@ -43,7 +43,7 @@ FREE AND OPEN SOURCE
 Pasty is free software under the GNU GPL v3 or later. Source code: https://github.com/thestickybullgod/pasty-the-desktop-companion
 
 ## What's new in this version
-Special delivery: Posty the airmail envelope joins the cast, for eleven companions in all. His flap flips open when he waves. Also recent: Pasty's redesign as a bottle of school glue with a pointy orange cap, new friends Gluey the glue stick and Coppie the little copier, and much more expressive eyebrows.
+It looks like you're using a computer. Would you like help with that? New, optional tips suggest a setting or shortcut that fits what your computer is doing, like a nearly full drive, an overdue restart, or lots of copying with clipboard history off, plus shortcuts for Word, Excel, PowerPoint and more. Every tip can tell you how Pasty knew. Type /tip for one on demand, and pause observing anytime with one click on Pasty's little eye. Tips are off until you turn them on.
 
 ## Product features [up to 20, 200 characters each]
 1. An original animated desktop companion that lives on top of your other windows
@@ -61,6 +61,9 @@ Special delivery: Posty the airmail envelope joins the cast, for eleven companio
 13. Reminders, break nudges and quiet hours
 14. Ask from any app with Ctrl+Alt+P
 15. Reduced motion that follows your Windows animation setting
+16. Optional tips that fit your computer, each one explaining how Pasty knew
+17. Shortcut tips for Word, Excel, PowerPoint, code editors, browsers and more, or on demand with /tip
+18. Pause observing anytime with one click
 
 ## Screenshots [files in packaging/store/screenshots; captions up to 200 characters]
 1. `1-meet-pasty.png`: Meet Pasty, a desktop buddy with opinions.

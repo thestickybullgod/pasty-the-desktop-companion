@@ -29,7 +29,9 @@ office-addin/taskpane.test.js office-addin/excel/taskpane.test.js`). The Pages d
 
 ## 2. Open work, in priority order
 
-### 2.1 Bug: Pasty for Excel never sent a label (cause found; confirm the fix)
+### 2.1 Bug: Pasty for Excel never sent a label (fixed: confirmed December 16, 2026)
+
+After the fix, Pasty showed `tip-excel.no-freeze` at 05:08 on the owner's machine (from `tips.json`). Left to do: the `read()` timeout below.
 
 The pane showed "Couldn't read this sheet: AccessDenied: You don't have sufficient permissions for this action."
 Excel's API (`Excel.run`) refuses add-ins whose manifest asks for `ReadDocument`; Word's doesn't. The Excel

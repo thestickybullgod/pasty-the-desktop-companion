@@ -40,6 +40,8 @@ jobs:
         run: |
           mkdir -p site/office
           cp -r office-addin/manifest.xml office-addin/taskpane.html office-addin/taskpane.css office-addin/taskpane.js office-addin/assets site/office/
+          cp office-addin/index.html site/index.html
+          cp office-addin/index.html site/office/index.html
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

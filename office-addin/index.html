@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pasty for Word</title>
+  <link rel="icon" href="/pasty-the-desktop-companion/office/assets/icon-32.png">
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.55; color: #1f1f1f; }
+    h1 { display: flex; align-items: center; gap: .6rem; font-size: 1.6rem; }
+    code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 4px; }
+    a { color: #0b5cad; }
+    @media (prefers-color-scheme: dark) { body { background: #1b1b1b; color: #e8e8e8; } code { background: #2b2b2b; } a { color: #7db7ff; } }
+  </style>
+</head>
+<body>
+  <h1><img src="/pasty-the-desktop-companion/office/assets/icon-64.png" width="40" height="40" alt="">Pasty for Word</h1>
+  <p>This site hosts the Word add-in for <a href="https://github.com/thestickybullgod/pasty-the-desktop-companion">Pasty the Desktop Companion</a>. Word loads it from here; there's nothing to run in your browser.</p>
+  <p>The add-in notices a few things about the document you're writing (a letter, a long document without headings, a word-count milestone) and sends Pasty only that label. Your text never leaves Word.</p>
+  <h2>Add it to Word</h2>
+  <ol>
+    <li>In Pasty, open <b>Settings → Awareness &amp; privacy</b> and switch on <b>Tips</b> and <b>Word add-in</b>.</li>
+    <li>Follow the <a href="https://github.com/thestickybullgod/pasty-the-desktop-companion/blob/main/office-addin/README.md">setup steps</a>, using this manifest:<br>
+      <a href="/pasty-the-desktop-companion/office/manifest.xml"><code>https://thestickybullgod.github.io/pasty-the-desktop-companion/office/manifest.xml</code></a></li>
+    <li>In Word, choose <b>Home → Pasty</b>. The pane says <i>Connected to Pasty</i> when it can reach the app.</li>
+  </ol>
+</body>
+</html>

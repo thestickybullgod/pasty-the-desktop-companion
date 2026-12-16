@@ -5,10 +5,13 @@
 #   pwsh packaging/windows/build-msix.ps1 -IdentityName "12345Publisher.PastytheDesktopCompanion" `
 #       -Publisher "CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" -PublisherDisplayName "Your Name"
 #
-# Local test build, signed with a self-signed certificate (created on first use in your user store):
+# Local test build, signed with a self-signed certificate (created on first use in your user store), into
+# ./dist/msix-test so it never touches the Store bundle in ./dist/msix. x64 only unless -Runtimes says otherwise:
 #   pwsh packaging/windows/build-msix.ps1 -Test
 # Installing it needs that certificate trusted once, from an elevated PowerShell:
-#   Import-Certificate -FilePath dist\msix\PastyLocalTest.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+#   Import-Certificate -FilePath dist\msix-test\PastyLocalTest.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+# then: Add-AppxPackage dist\msix-test\PastyTheDesktopCompanion_<version>_x64.msix
+# The test build has its own identity ("Pasty (local test build)"), so it installs beside the Store app.
 # (Windows won't install unsigned full-trust desktop apps at all.)
 param(
     [string] $IdentityName,
@@ -23,6 +26,7 @@ if ($Test) {
     $IdentityName = 'PastyTheDesktopCompanion.LocalTest'
     $Publisher = 'CN=Pasty Local Test'
     $PublisherDisplayName = 'Pasty (local test build)'
+    if (-not $PSBoundParameters.ContainsKey('Runtimes')) { $Runtimes = @('win-x64') }
 }
 elseif (-not ($IdentityName -and $Publisher -and $PublisherDisplayName)) {
     throw 'Pass -IdentityName, -Publisher and -PublisherDisplayName from Partner Center (or -Test for a local build).'
@@ -33,7 +37,7 @@ $project = Join-Path $root 'src/Pasty.Desktop/Pasty.Desktop.csproj'
 $tfm = 'net10.0-windows10.0.19041.0'
 $version = ([xml](Get-Content $project)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $msixVersion = "$version.0"   # the Store requires the fourth field to be 0
-$out = Join-Path $root 'dist/msix'
+$out = Join-Path $root ($(if ($Test) { 'dist/msix-test' } else { 'dist/msix' }))   # a test build never wipes the Store bundle
 $staging = Join-Path $out 'staging'
 
 $sdkBin = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory |

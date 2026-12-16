@@ -22,3 +22,4 @@ docs/HANDOFF-RELEASE-1.5.0.md
 # Tooling folders
 node_modules/
 .vscode/
+global.json

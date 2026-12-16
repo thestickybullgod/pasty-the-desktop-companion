@@ -4,7 +4,7 @@ namespace Pasty.Core.Tips;
 
 /// <summary>
 /// What the local Office bridge accepts, without any networking types, so the policy can be read and
-/// tested on its own: the add-in's origin only, a tiny body, and only ids from <see cref="WordSignals.All"/>.
+/// tested on its own: the add-in's origin only, a tiny body, and only ids from <see cref="WordSignals.All"/> and <see cref="ExcelSignals.All"/>.
 /// </summary>
 public static class OfficeBridgePolicy
 {
@@ -57,7 +57,7 @@ public static class OfficeBridgePolicy
                     var signal = json.RootElement.ValueKind == JsonValueKind.Object
                         && json.RootElement.TryGetProperty("signal", out var value) && value.ValueKind == JsonValueKind.String
                         ? value.GetString() : null;
-                    return WordSignals.IsAllowed(signal) ? (204, signal, headers) : (400, null, headers);
+                    return OfficeSignals.IsAllowed(signal) ? (204, signal, headers) : (400, null, headers);
                 }
                 catch (JsonException)
                 {

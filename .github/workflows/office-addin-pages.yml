@@ -1,7 +1,7 @@
-# Publishes the Pasty for Word add-in (office-addin/) to GitHub Pages at
-# https://thestickybullgod.github.io/pasty-the-desktop-companion/office/
+# Publishes the Pasty for Word and Pasty for Excel add-ins (office-addin/) to GitHub Pages at
+# https://thestickybullgod.github.io/pasty-the-desktop-companion/office/ (Word) and office/excel/ (Excel).
 # One-time setup: repo Settings → Pages → Build and deployment → Source: GitHub Actions.
-name: Word add-in → GitHub Pages
+name: Office add-ins → GitHub Pages
 
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test office-addin/taskpane.test.js
+      - run: node --test office-addin/taskpane.test.js office-addin/excel/taskpane.test.js
 
   deploy:
     needs: test
@@ -36,10 +36,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Stage the add-in (without its tests)
+      - name: Stage the add-ins (without their tests)
         run: |
-          mkdir -p site/office
-          cp -r office-addin/manifest.xml office-addin/taskpane.html office-addin/taskpane.css office-addin/taskpane.js office-addin/assets site/office/
+          mkdir -p site/office/excel
+          cp -r office-addin/manifest.xml office-addin/taskpane.html office-addin/taskpane.css office-addin/taskpane.js office-addin/bridge.js office-addin/assets site/office/
+          cp office-addin/excel/manifest.xml office-addin/excel/taskpane.html office-addin/excel/taskpane.js site/office/excel/
           cp office-addin/index.html site/index.html
           cp office-addin/index.html site/office/index.html
           touch site/.nojekyll

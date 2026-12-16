@@ -156,7 +156,7 @@ public class WordAddinSyncTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Pasty.slnx"))) dir = dir.Parent;
-        var script = File.ReadAllText(Path.Combine(dir!.FullName, "office-addin", "taskpane.js"));
+        var script = File.ReadAllText(Path.Combine(dir!.FullName, "office-addin", "bridge.js"));
         var line = System.Text.RegularExpressions.Regex.Match(script, @"const PORTS = \[([^\]]*)\]").Groups[1].Value;
         Assert.Equal(OfficeBridgePolicy.Ports, line.Split(',').Select(p => int.Parse(p.Trim())).ToList());
         Assert.All(OfficeBridgePolicy.Ports, p => Assert.InRange(p, 1024, 32767));   // below every OS's outgoing-port range
@@ -167,7 +167,7 @@ public class WordAddinSyncTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Pasty.slnx"))) dir = dir.Parent;
-        var manifest = File.ReadAllText(Path.Combine(dir!.FullName, "office-addin", "manifest.xml"));
+        foreach (var manifest in new[] { "manifest.xml", "excel/manifest.xml" }.Select(m => File.ReadAllText(Path.Combine(dir!.FullName, "office-addin", m))))
         foreach (var url in System.Text.RegularExpressions.Regex.Matches(manifest, "DefaultValue=\"(https://[^\"]+)\"").Select(m => new Uri(m.Groups[1].Value)))
             if (url.Host.EndsWith("github.io")) Assert.Contains(url.GetLeftPart(UriPartial.Authority), OfficeBridgePolicy.AllowedOrigins);
     }

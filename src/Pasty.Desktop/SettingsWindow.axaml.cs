@@ -112,6 +112,7 @@ public partial class SettingsWindow : Window
             ? "Battery level, whether you're plugged in, and energy saver."
             : "Battery level and whether you're plugged in.";
         WordAddinHelpButton.Click += (_, _) => OpenLink(WordAddinHelpUrl);
+        ExcelAddinHelpButton.Click += (_, _) => OpenLink(ExcelAddinHelpUrl);
         UnmuteTipsButton.Click += (_, _) =>
         {
             _companion.UnmuteTips();
@@ -268,6 +269,10 @@ public partial class SettingsWindow : Window
             + "and help with long documents, tables and tracked changes. The add-in reads your document inside Word and sends Pasty "
             + "only a label, like \"letter\", over this computer only. Never the text."
             + (_companion.OfficeBridgeProblem is { } bridgeProblem ? "\n⚠ " + bridgeProblem : "");
+        ExcelAddinDescription.Text = "With the Pasty add-in installed in Excel, Pasty can say \"It looks like you're working with a list\" "
+            + "and help with lookups, frozen headings, merged cells and more. The add-in reads the sheet inside Excel and sends Pasty "
+            + "only a label, like \"VLOOKUP in formulas\", over this computer only. Never your numbers or formulas."
+            + (_companion.OfficeBridgeProblem is { } excelBridgeProblem ? "\n⚠ " + excelBridgeProblem : "");
         var muted = _companion.MutedTipCount;
         MutedTipsStatus.Text = muted == 0 ? "No tips muted. Use \"Never this tip\" on a tip to mute it." : $"{muted} tip{(muted == 1 ? "" : "s")} muted with \"Never this tip\".";
         UnmuteTipsButton.IsEnabled = muted > 0;
@@ -428,6 +433,7 @@ public partial class SettingsWindow : Window
     }
 
     private const string WordAddinHelpUrl = "https://github.com/thestickybullgod/pasty-the-desktop-companion/blob/main/office-addin/README.md";
+    private const string ExcelAddinHelpUrl = "https://github.com/thestickybullgod/pasty-the-desktop-companion/blob/main/office-addin/excel/README.md";
 
     private static void OpenLink(string url)
     {

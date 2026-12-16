@@ -283,7 +283,8 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         var groups = TipEngine.EnabledGroups(_settings);
         var habits = (groups & TipGroup.Habits) != 0 && !paused;
         _usage.Forget(apps: !habits || !_settings.WatchActiveApp, copies: !habits || !_settings.WatchClipboard,
-            office: (groups & TipGroup.Office) == 0 || paused);
+            office: (groups & TipGroup.Office) == 0 || paused,
+            keepOffice: label => OfficeSignals.IsSwitchedOn(label, _settings));   // Word off, Excel on: forget Word's
     }
 
     /// <summary>
@@ -388,7 +389,9 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     {
         // Counted whether or not Pasty can talk right now; only kept while the matching tips are on.
         var groups = TipEngine.EnabledGroups(_settings);
-        if ((groups & (signal.Kind == ContextKind.Office ? TipGroup.Office : TipGroup.Habits)) != 0)
+        if (signal.Kind == ContextKind.Office
+                ? OfficeSignals.IsSwitchedOn(signal.Category, _settings)
+                : (groups & TipGroup.Habits) != 0)
             _usage.Record(signal, DateTime.Now);
 
         if (!CanVolunteer()) return;

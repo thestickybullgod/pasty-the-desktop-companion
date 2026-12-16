@@ -56,9 +56,11 @@ public sealed class UsageTracker
     public void Returned(DateTime now) => _currentSince = now;
 
     /// <summary>Drops what a source contributed, e.g. when its consent is withdrawn or observing is paused.</summary>
-    public void Forget(bool apps, bool copies, bool office = false)
+    public void Forget(bool apps, bool copies, bool office = false, Func<string, bool>? keepOffice = null)
     {
         if (office) _office.Clear();
+        else if (keepOffice is not null)
+            foreach (var label in _office.Keys.Where(l => !keepOffice(l)).ToList()) _office.Remove(label);
         if (apps)
         {
             _switches.Clear();

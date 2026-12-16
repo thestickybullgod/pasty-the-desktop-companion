@@ -17,7 +17,7 @@ namespace Pasty.Desktop.Services;
 /// if that one is taken); nothing on the network can reach it.</item>
 /// <item>Requests must come from the add-in's own origin; Pasty answers the browser's private-network
 /// preflight for that origin only.</item>
-/// <item>Bodies over 1 KB are refused; only ids in <see cref="WordSignals.All"/> are accepted, and no text
+/// <item>Bodies over 1 KB are refused; only ids in <see cref="WordSignals.All"/> or <see cref="ExcelSignals.All"/> are accepted, and no text
 /// from a request is ever shown, stored or logged.</item>
 /// </list>
 /// </summary>

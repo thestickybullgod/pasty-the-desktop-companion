@@ -98,6 +98,11 @@ public sealed class PastySettings
     /// Off by default; only matters when tips are on.
     /// </summary>
     public bool WordAddin { get; set; }
+    /// <summary>
+    /// Listen (on localhost only) for the Pasty add-in in Excel, which sends labels like "VLOOKUP in formulas",
+    /// never numbers or formulas. Off by default; only matters when tips are on.
+    /// </summary>
+    public bool ExcelAddin { get; set; }
     /// <summary>At most this many tips a day.</summary>
     public int TipsPerDay { get; set; } = 3;
 

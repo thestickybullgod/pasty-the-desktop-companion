@@ -153,6 +153,7 @@ public static class TipCatalog
 
         // ------------------------------------------------------------ Word (via the add-in)
         .. WordSignals.Rules,
+        .. ExcelSignals.Rules,
     ];
 
     private static int FullPercent(TipInputs i) => (int)Math.Round((1 - i.System.FreeDiskFraction!.Value) * 100);

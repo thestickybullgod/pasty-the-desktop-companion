@@ -1,5 +1,7 @@
 # Pasty for Word
 
+(Looking for Excel? See [excel/README.md](excel/README.md).)
+
 An add-in for Microsoft Word that lets Pasty offer help that fits what you're writing: "It looks like
 you're writing a letter", tips for long documents, tables and tracked changes, and a cheer at 1,000 words.
 
@@ -34,7 +36,7 @@ same computer, only a short label such as `word.letter`. See [the design](../doc
 | `word.words-1000`, `-5000`, `-10000` | The word count passes a milestone while you write |
 | `word.track-changes` | 20 or more tracked changes |
 
-Each label is sent at most once per document session. Pasty decides whether and when to say anything, with the
+Each label is sent when it first applies, then every 10 minutes while it still does. Pasty decides whether and when to say anything, with the
 same limits as its other tips, and its "How did you know?" button names the label. Use **Pause noticing** in the
 pane, or pause observing in Pasty, to stop it.
 

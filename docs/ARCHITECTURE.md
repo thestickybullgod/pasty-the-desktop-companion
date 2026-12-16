@@ -47,7 +47,7 @@ and times are persisted (`tips.json`).
 
 **Word add-in.** `office-addin/` is an Office.js add-in served from GitHub Pages. It reduces the document to
 ids from `WordSignals` inside Word and POSTs them to `OfficeBridge` (`http://localhost:29817`, with two fallback ports), an
-`IContextSource` like the others: consented by `WordAddin`, stopped by pausing. `OfficeBridgePolicy` (in Core,
+`IContextSource` like the others: consented by `WordAddin` or `ExcelAddin` (each add-in's labels count only while its own switch is on), stopped by pausing. `OfficeBridgePolicy` (in Core,
 tested) accepts only the add-in's origin, answers Chromium's private-network preflight, caps bodies at 1 KB and
 drops unknown ids. See [WORD-ADDIN.md](WORD-ADDIN.md).
 

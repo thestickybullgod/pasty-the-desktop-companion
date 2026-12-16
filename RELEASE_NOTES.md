@@ -1,4 +1,6 @@
-# Next release (1.5.0, not yet in the Store)
+# Pasty the Desktop Companion 1.5.0
+
+**Pasty for Word and Excel. Tips paced your way.**
 
 - **Pasty for Word** (optional add-in, off by default): "It looks like you're writing a letter", help with long
   documents, fake headings, Enter-key page breaks, tables and tracked changes, and cheers at word-count milestones.
@@ -8,6 +10,8 @@
   your text, numbers or formulas. Each has its own switch in Settings → Awareness & privacy.
 - Word and Excel tips have their own pacing: they can follow another tip after 10 minutes, with their own daily
   limit, since you invited them by installing the add-in.
+- **Tips per day**: choose 1–10, 15, 20 or Unlimited (was always Unlimited).
+- **Time between tips**: set your own pace, from 1 minute to 8 hours (was always 90 minutes).
 
 # Pasty the Desktop Companion 1.4.0
 

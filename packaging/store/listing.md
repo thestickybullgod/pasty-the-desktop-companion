@@ -43,7 +43,9 @@ FREE AND OPEN SOURCE
 Pasty is free software under the GNU GPL v3 or later. Source code: https://github.com/thestickybullgod/pasty-the-desktop-companion
 
 ## What's new in this version
-It looks like you're using a computer. Would you like help with that? New, optional tips suggest a setting or shortcut that fits what your computer is doing, like a nearly full drive, an overdue restart, or lots of copying with clipboard history off, plus shortcuts for Word, Excel, PowerPoint and more. Every tip can tell you how Pasty knew. Type /tip for one on demand, and pause observing anytime with one click on Pasty's little eye. Tips are off until you turn them on.
+Pasty for Word and Excel. These optional add-ins send Pasty a short label describing what you're working on, right from inside Office, so it can suggest relevant tips. They read only the document you're in, send only fixed label IDs (never your text, numbers or formulas), and are off by default. Each has its own switch in Settings → Awareness & privacy. Office tips have their own pacing: they can follow another tip after 10 minutes, with their own daily count.
+
+Also new: control your tip pace. Choose how many tips you want per day (1–10, 15, 20, or Unlimited), and set your own time between tips (1 minute to 8 hours).
 
 ## Product features [up to 20, 200 characters each]
 1. An original animated desktop companion that lives on top of your other windows

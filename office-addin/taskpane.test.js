@@ -1,4 +1,4 @@
-// Run with: node --test office-addin/
+// Run with: node --test office-addin/taskpane.test.js
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");

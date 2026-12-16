@@ -39,7 +39,7 @@ pane, or pause observing in Pasty, to stop it.
 
 ## Development
 
-- `node --test office-addin/` runs the detection tests (no Word needed).
+- `node --test office-addin/taskpane.test.js` runs the detection tests (no Word needed).
 - Pasty accepts requests only from `https://thestickybullgod.github.io` and `https://localhost:3000` (Office's
   local dev server), on `http://localhost:29817` (or 29818, 29819 if that port is taken). The signal list in `taskpane.js` must match `WordSignals` in
   Pasty.Core; a test checks this.

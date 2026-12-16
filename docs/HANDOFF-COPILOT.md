@@ -29,34 +29,18 @@ office-addin/taskpane.test.js office-addin/excel/taskpane.test.js`). The Pages d
 
 ## 2. Open work, in priority order
 
-### 2.1 Bug: Pasty for Excel never sends a label (blocking)
+### 2.1 Bug: Pasty for Excel never sent a label (cause found; confirm the fix)
 
-**Symptom.** In Excel (Microsoft 365, build 16.0.20625), the pane says "Connected to Pasty", but "What I
-noticed" stays empty on a sheet with `A1:B61` filled, no table and no frozen panes. That sheet should produce
-`excel.no-table` and `excel.no-freeze`. The Word add-in, using the same `bridge.js`, works: its labels reach Pasty.
+The pane showed "Couldn't read this sheet: AccessDenied: You don't have sufficient permissions for this action."
+Excel's API (`Excel.run`) refuses add-ins whose manifest asks for `ReadDocument`; Word's doesn't. The Excel
+manifest now asks for `ReadWriteDocument` and is version `1.0.1.0`. The code still only reads, and `PRIVACY.md`
+and the Excel README explain why Excel shows read-and-write access.
 
-**What's known.**
-- The connection works (ping answered; Word's POSTs from the same origin succeed), so the failure is almost
-  certainly in `read()` in `office-addin/excel/taskpane.js` throwing or hanging. `bridge.js` swallowed errors until
-  `497f195`; it now shows them in the pane as "Couldn't read this sheet: <code>: <message> (<location>)".
-- `detect()` is right for this input (unit tests cover it).
-
-**Next step.** Reload the pane (right-click → Reload, or restart Excel; GitHub Pages may cache `bridge.js` for up
-to 10 minutes) and read the message. For a full console, right-click inside the pane → **Inspect** (Edge DevTools
-for WebView2; works for sideloaded add-ins).
-
-**Suspects, most likely first.**
-1. If `read()` hangs, `scanning` stays `true` and nothing runs again. Consider a timeout around `addin.read()` in
-   `bridge.js` so one stuck read can't stop all later ones.
-2. `sheet.freezePanes.getLocationOrNullObject()` (ExcelApi 1.7) and `used.getMergedAreasOrNullObject()` (1.13,
-   guarded by `isSetSupported`). Try removing each to isolate.
-3. Loading `formulasR1C1` on the same `used` proxy after the first `sync()`. If that's it, request it on a fresh
-   `sheet.getUsedRange(true)`.
-4. `tables.getCount()` and `worksheets.getCount()` return `ClientResult`s; `.value` is read after `sync()`, which
-   is correct, but check.
-
-**When fixed,** confirm in Excel that the label appears in the pane and that Pasty shows the tip ("It looks like
-you're working with a list…") after about 10 s idle.
+**To confirm:** restart Excel so it re-reads the sideloaded manifest. If Excel still uses the old permission,
+clear `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` with Office closed. Then, on a sheet with 50+ rows in 2+
+columns and no table, the pane should list "Lots of data that isn't a table", and Pasty should show the tip after
+about 10 s idle. Separately, a `read()` that hangs would leave `scanning` stuck at `true` in `bridge.js`; a timeout
+there is still worth adding.
 
 ### 2.2 Validate the Excel manifest
 

@@ -5,6 +5,7 @@
 // Pasty listens on the first free port of these (must match OfficeBridgePolicy.Ports in Pasty.Core).
 const PORTS = [29817, 29818, 29819];
 const SCAN_EVERY_MS = 15000;
+const RESEND_MS = 10 * 60 * 1000;   // under Pasty's 15-minute memory of Word labels (UsageTracker.OfficeFreshness)
 const PING_EVERY_MS = 30000;
 
 const LABELS = {
@@ -72,7 +73,8 @@ if (typeof module !== "undefined") module.exports = { detect, countWords };
 // ---------------------------------------------------------------------------- in Word
 
 if (typeof Office !== "undefined") {
-    const sent = new Set();
+    const sentAt = new Map();   // signal -> when Pasty last heard it
+    let current = [];           // what the document shows right now
     let startWords = null;
     let lastKey = "";
     let paused = localStorage.getItem("pasty.paused") === "1";
@@ -128,16 +130,18 @@ if (typeof Office !== "undefined") {
                 if (startWords === null) startWords = words;
 
                 const key = `${words}:${facts.length}:${!table.isNullObject}:${changes ? changes.items.length : 0}`;
-                if (key === lastKey) return;
-                lastKey = key;
-
-                const signals = detect({
-                    paragraphs: facts,
-                    selectionInTable: !table.isNullObject,
-                    trackedChanges: changes ? changes.items.length : 0,
-                    startWords,
-                });
-                for (const signal of signals) await send(signal);
+                if (key !== lastKey) {
+                    lastKey = key;
+                    current = detect({
+                        paragraphs: facts,
+                        selectionInTable: !table.isNullObject,
+                        trackedChanges: changes ? changes.items.length : 0,
+                        startWords,
+                    });
+                }
+                // Re-sent while it still applies, so a Pasty that restarted, or one holding tips back
+                // for a while, still knows; Pasty forgets Word labels after 15 minutes.
+                for (const signal of current) await send(signal);
             });
         } catch (error) {
             // An API this version of Word lacks, or the document is busy. Try again next time.
@@ -147,10 +151,12 @@ if (typeof Office !== "undefined") {
         }
     }
 
-    /** Tells Pasty once per document session. Pasty decides whether and when to say anything. */
+    /** Tells Pasty, again every RESEND_MS while it applies. Pasty decides whether and when to speak. */
     async function send(signal) {
-        if (sent.has(signal)) return;
-        sent.add(signal);
+        const last = sentAt.get(signal);
+        if (last !== undefined && Date.now() - last < RESEND_MS) return;
+        const first = last === undefined;
+        sentAt.set(signal, Date.now());
         try {
             pasty ??= await findPasty();
             if (!pasty) throw new Error("Pasty not found");
@@ -160,10 +166,10 @@ if (typeof Office !== "undefined") {
                 body: JSON.stringify({ signal }),
             });
             if (!response.ok) throw new Error(`Pasty answered ${response.status}`);
-            showNoticed(signal);
+            if (first) showNoticed(signal);
             setConnected(true);
         } catch {
-            sent.delete(signal);   // Pasty isn't listening yet; try again on a later scan.
+            if (first) sentAt.delete(signal); else sentAt.set(signal, 0);   // try again next scan
             pasty = null;
             setConnected(false);
         }

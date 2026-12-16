@@ -111,6 +111,9 @@ public sealed class PastySettings
     /// </summary>
     public int TipGapMinutes { get; set; } = 90;
 
+    /// <summary>How many Word and Excel tips per day (0 for unlimited).</summary>
+    public int OfficeAddinTipsPerDay { get; set; } = 3;
+
     public bool IsObservingPaused(DateTime now) => ObservingPausedUntil is { } until && now < until;
 
     // Brain

@@ -77,6 +77,9 @@ public partial class SettingsWindow : Window
         Bind(TipGapChoice, _draft.TipGapMinutes, v => _draft.TipGapMinutes = (int)v,
             [.. new[] { 1, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480 }.Select(m => new Choice(m,
                 m == 1 ? "1 minute" : m < 60 ? $"{m} minutes" : m == 60 ? "1 hour" : m == 90 ? "1½ hours" : $"{m / 60} hours"))]);
+        Bind(OfficeAddinTipsPerDayChoice, _draft.OfficeAddinTipsPerDay, v => _draft.OfficeAddinTipsPerDay = (int)v,
+            [.. new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }.Select(n => new Choice(n, n == 1 ? "1 a day" : $"Up to {n} a day")),
+             new Choice(0, "Unlimited")]);
         Bind(MotionChoice, _draft.Motion, v => _draft.Motion = (MotionPreference)v,
             new Choice(MotionPreference.Auto, "Follow system"), new Choice(MotionPreference.Reduced, "Reduced"),
             new Choice(MotionPreference.Full, "Full"));

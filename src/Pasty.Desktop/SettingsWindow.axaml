@@ -316,6 +316,14 @@
                             <ComboBox x:Name="TipGapChoice" Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="12,0,0,0" />
                         </Grid></Border>
                         <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Classes="icon" Text="📧" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="title" Text="Office tips per day" />
+                                <TextBlock Classes="desc" Text="How many Word and Excel tips Pasty will suggest daily. Office tips have their own pace since you're inviting them by using the add-ins." />
+                            </StackPanel>
+                            <ComboBox x:Name="OfficeAddinTipsPerDayChoice" Grid.Column="2" Width="190" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </Grid></Border>
+                        <Border Classes="card"><Grid ColumnDefinitions="Auto,*,Auto">
                             <TextBlock Classes="icon" Text="🔕" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Classes="title" Text="Muted tips" />

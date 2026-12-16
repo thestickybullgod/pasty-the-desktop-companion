@@ -111,6 +111,7 @@ public partial class SettingsWindow : Window
         PowerDescription.Text = OperatingSystem.IsWindows()
             ? "Battery level, whether you're plugged in, and energy saver."
             : "Battery level and whether you're plugged in.";
+        WordAddinHelpButton.Click += (_, _) => OpenLink(WordAddinHelpUrl);
         UnmuteTipsButton.Click += (_, _) =>
         {
             _companion.UnmuteTips();
@@ -263,6 +264,10 @@ public partial class SettingsWindow : Window
             + (!_draft.WatchActiveApp && !_draft.WatchClipboard
                 ? " Needs \"Notice which app I'm using\" and/or \"React when I copy things\" above."
                 : "");
+        WordAddinDescription.Text = "With the Pasty add-in installed in Word, Pasty can say \"It looks like you're writing a letter\" "
+            + "and help with long documents, tables and tracked changes. The add-in reads your document inside Word and sends Pasty "
+            + "only a label, like \"letter\", over this computer only. Never the text."
+            + (_companion.OfficeBridgeProblem is { } bridgeProblem ? "\n⚠ " + bridgeProblem : "");
         var muted = _companion.MutedTipCount;
         MutedTipsStatus.Text = muted == 0 ? "No tips muted. Use \"Never this tip\" on a tip to mute it." : $"{muted} tip{(muted == 1 ? "" : "s")} muted with \"Never this tip\".";
         UnmuteTipsButton.IsEnabled = muted > 0;
@@ -419,6 +424,20 @@ public partial class SettingsWindow : Window
         finally
         {
             TestButton.IsEnabled = true;
+        }
+    }
+
+    private const string WordAddinHelpUrl = "https://github.com/thestickybullgod/pasty-the-desktop-companion/blob/main/office-addin/README.md";
+
+    private static void OpenLink(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // No browser registered.
         }
     }
 

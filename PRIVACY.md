@@ -59,8 +59,25 @@ and tips are never sent to an AI provider or anywhere else. Buttons on a tip onl
 Windows Settings page or folder; Pasty never changes a setting itself. Plugins you enable can add tip text
 for apps, but they are never told what you do or which tips are shown.
 
+## Optional Word add-in (off by default)
+
+*Pasty for Word* is a separate, optional add-in for Microsoft Word. When you install it and turn on
+*Word add-in* in Pasty's settings:
+
+- **The add-in reads the open document inside Word** to notice its shape: whether it starts with a greeting
+  such as "Dear", whether it uses Heading styles, runs of empty lines, short bold lines, whether the cursor is
+  in a table, the word count, and the number of tracked changes.
+- **It sends Pasty only a label** from a fixed list (for example `word.letter` or `word.words-1000`), to Pasty
+  running on the same computer (`localhost`). It never sends document text, titles, file names or authors, and
+  Pasty rejects anything that isn't on the list.
+- **Nothing goes anywhere else.** The add-in's files are served from GitHub Pages
+  (`thestickybullgod.github.io`), and Word loads Microsoft's Office.js library, as for every Office add-in; neither
+  receives anything about your document. Planet Archives receives nothing.
+- Pasty keeps the labels in memory for 15 minutes, only to decide on a tip. They are never written to disk.
+- *Pause noticing* in the add-in's pane, *Pause observing* in Pasty, or switching *Word add-in* off stops it.
+
 **Pausing:** *Pause observing* (from Pasty's menu, Settings, the eye beside Pasty, or an optional shortcut)
-stops app awareness, clipboard reactions and system checks at once, for an hour or until the next
+stops app awareness, clipboard reactions, system checks and the Word add-in bridge at once, for an hour or until the next
 morning, without changing your choices.
 
 ## Optional AI brains

@@ -96,7 +96,8 @@ public sealed class TipEngine
         !settings.TipsEnabled ? TipGroup.None
             : (settings.TipsSystemHealth ? TipGroup.SystemHealth : 0)
             | (settings.TipsPower ? TipGroup.Power : 0)
-            | (settings.TipsHabits ? TipGroup.Habits : 0);
+            | (settings.TipsHabits ? TipGroup.Habits : 0)
+            | (settings.WordAddin ? TipGroup.Office : 0);
 
     /// <summary>The current gap between tips: doubles for each tip waved away past the first couple.</summary>
     public TimeSpan CurrentGap

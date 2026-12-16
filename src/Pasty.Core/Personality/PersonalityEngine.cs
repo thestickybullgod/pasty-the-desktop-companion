@@ -168,7 +168,7 @@ public sealed class PersonalityEngine
     /// <summary>Returns a reaction to a context signal, or null if Pasty should stay quiet.</summary>
     public Utterance? React(ContextSignal signal)
     {
-        if (Settings.Chattiness == Chattiness.Quiet)
+        if (Settings.Chattiness == Chattiness.Quiet || signal.Kind is not (ContextKind.ActiveApp or ContextKind.Clipboard))
             return null;
 
         var table = signal.Kind == ContextKind.ActiveApp ? Lines.ActiveApp : Lines.Clipboard;

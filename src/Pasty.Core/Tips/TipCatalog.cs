@@ -150,6 +150,9 @@ public static class TipCatalog
             i => $"The same kind of app has been in front for {(int)i.Usage.TimeInCurrentApp.TotalMinutes} minutes"
                  + (i.System.NotificationsHeld == false ? ", and notifications are on." : "."),
             new TipAction("Notification settings", Windows: "ms-settings:notifications")),
+
+        // ------------------------------------------------------------ Word (via the add-in)
+        .. WordSignals.Rules,
     ];
 
     private static int FullPercent(TipInputs i) => (int)Math.Round((1 - i.System.FreeDiskFraction!.Value) * 100);

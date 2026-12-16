@@ -35,6 +35,9 @@ character assets are used or redistributed.
   Excel, PowerPoint, your editor, terminal, browser, mail or chat app for a while and Pasty may ask, in the
   grand tradition, "It looks like you're writing something. Want a tip?"
 - 📎 **`/tip`** gives a shortcut for the app you're in, or name one: `/tip excel`, `/tip terminal`.
+- 📝 **Pasty for Word** (optional add-in): "It looks like you're writing a letter", help with long documents,
+  tables and tracked changes, and a cheer at 1,000 words. Your text never leaves Word.
+  [Set it up](office-addin/README.md).
 - 😴 **Built to run all day**: naps when you're away, hides during full-screen games and presentations,
   snooze from the tray, never repeats a joke within an hour, and throttles its animation frame rate.
 - ⏰ **Reminders**: "remind me in 20 minutes to stretch", `/remind at 3pm call mom`. They survive restarts.

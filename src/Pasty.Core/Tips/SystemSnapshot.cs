@@ -12,7 +12,9 @@ public enum TipGroup
     /// <summary>How you use your computer: app switching, long stretches in one app, how often you copy.
     /// Built only from the app-awareness and copy-reaction signals, plus two OS settings (clipboard history, Do Not Disturb).</summary>
     Habits = 4,
-    All = SystemHealth | Power | Habits,
+    /// <summary>Labels from the Pasty add-in in Word ("word.letter"), via the local Office bridge.</summary>
+    Office = 8,
+    All = SystemHealth | Power | Habits | Office,
 }
 
 /// <summary>

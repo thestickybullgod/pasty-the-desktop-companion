@@ -8,7 +8,8 @@ public sealed record UsageStats(
     int AppSwitchesLast10Minutes,
     int DistinctAppsLast10Minutes,
     string? CurrentApp,
-    TimeSpan TimeInCurrentApp)
+    TimeSpan TimeInCurrentApp,
+    IReadOnlyList<string>? OfficeSignals = null)
 {
     public static readonly UsageStats None = new(0, 0, 0, null, TimeSpan.Zero);
 }
@@ -26,6 +27,9 @@ public sealed class UsageTracker
 
     private readonly List<(DateTime At, string Category)> _switches = [];
     private readonly List<DateTime> _copies = [];
+    private readonly Dictionary<string, DateTime> _office = [];
+    /// <summary>How long a Word signal stays fresh enough to tip about.</summary>
+    public static readonly TimeSpan OfficeFreshness = TimeSpan.FromMinutes(15);
     private string? _currentApp;
     private DateTime _currentSince;
 
@@ -42,6 +46,9 @@ public sealed class UsageTracker
             case ContextKind.Clipboard:
                 _copies.Add(now);
                 break;
+            case ContextKind.Office:
+                _office[signal.Category] = now;
+                break;
         }
     }
 
@@ -49,8 +56,9 @@ public sealed class UsageTracker
     public void Returned(DateTime now) => _currentSince = now;
 
     /// <summary>Drops what a source contributed, e.g. when its consent is withdrawn or observing is paused.</summary>
-    public void Forget(bool apps, bool copies)
+    public void Forget(bool apps, bool copies, bool office = false)
     {
+        if (office) _office.Clear();
         if (apps)
         {
             _switches.Clear();
@@ -63,17 +71,21 @@ public sealed class UsageTracker
     {
         Prune(now);
         var recent = _switches.Where(s => now - s.At <= SwitchWindow).ToList();
+        var office = _office.Where(o => now - o.Value <= OfficeFreshness).Select(o => o.Key).ToList();
         return new UsageStats(
             _copies.Count,
             recent.Count,
             recent.Select(s => s.Category).Distinct().Count(),
             _currentApp,
-            _currentApp is null ? TimeSpan.Zero : now - _currentSince);
+            _currentApp is null ? TimeSpan.Zero : now - _currentSince,
+            office.Count == 0 ? null : office);
     }
 
     private void Prune(DateTime now)
     {
         _switches.RemoveAll(s => now - s.At > Horizon);
         _copies.RemoveAll(c => now - c > Horizon);
+        foreach (var stale in _office.Where(o => now - o.Value > OfficeFreshness).Select(o => o.Key).ToList())
+            _office.Remove(stale);
     }
 }

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pasty for Word: an Office.js add-in that reduces the open document to a label inside Word
+  ("letter", "long document without headings") and tells Pasty, running on the same computer.
+  Served from GitHub Pages; see office-addin/README.md.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>2a8a2c3b-1264-4586-baf1-ff0333bb1007</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Planet Archives</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Pasty for Word" />
+  <Description DefaultValue="Lets Pasty the Desktop Companion offer help that fits what you're writing: letters, long documents, tables and more. Your text never leaves Word; Pasty gets only a short label." />
+  <IconUrl DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/assets/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/assets/icon-64.png" />
+  <SupportUrl DefaultValue="https://github.com/thestickybullgod/pasty-the-desktop-companion/blob/main/office-addin/README.md" />
+  <AppDomains>
+    <AppDomain>https://thestickybullgod.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document" />
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="WordApi" MinVersion="1.3" />
+      <Set Name="SharedRuntime" MinVersion="1.1" />
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/taskpane.html" />
+  </DefaultSettings>
+  <Permissions>ReadDocument</Permissions>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <!-- A shared runtime that lives as long as the document, so Pasty can keep noticing after the pane closes. -->
+        <Runtimes>
+          <Runtime resid="Taskpane.Url" lifetime="long" />
+        </Runtimes>
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title" />
+            <Description resid="GetStarted.Description" />
+            <LearnMoreUrl resid="Help.Url" />
+          </GetStarted>
+          <FunctionFile resid="Taskpane.Url" />
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="Pasty.Group">
+                <Label resid="Group.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16" />
+                  <bt:Image size="32" resid="Icon.32" />
+                  <bt:Image size="80" resid="Icon.80" />
+                </Icon>
+                <Control xsi:type="Button" id="Pasty.Open">
+                  <Label resid="Button.Label" />
+                  <Supertip>
+                    <Title resid="Button.Label" />
+                    <Description resid="Button.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16" />
+                    <bt:Image size="32" resid="Icon.32" />
+                    <bt:Image size="80" resid="Icon.80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Pasty.Taskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url" />
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/assets/icon-16.png" />
+        <bt:Image id="Icon.32" DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/assets/icon-32.png" />
+        <bt:Image id="Icon.80" DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/assets/icon-80.png" />
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://thestickybullgod.github.io/pasty-the-desktop-companion/office/taskpane.html" />
+        <bt:Url id="Help.Url" DefaultValue="https://github.com/thestickybullgod/pasty-the-desktop-companion/blob/main/office-addin/README.md" />
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Group.Label" DefaultValue="Pasty" />
+        <bt:String id="Button.Label" DefaultValue="Pasty" />
+        <bt:String id="GetStarted.Title" DefaultValue="Pasty is ready to help" />
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Button.Tooltip" DefaultValue="See what Pasty noticed about this document, and pause it." />
+        <bt:String id="GetStarted.Description" DefaultValue="Open Pasty from the Home tab. Pasty the Desktop Companion must be running, with Tips and the Word add-in switched on in its settings." />
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

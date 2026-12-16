@@ -46,6 +46,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     private readonly RemindersPlugin _remindersPlugin;
     private readonly BreakTracker _breaks = new();
     private readonly SystemStateSource _systemState;
+    private readonly OfficeBridge _officeBridge = new();
     private readonly UsageTracker _usage = new();
     private readonly TipEngine _tips = new(new TipBook(Path.Combine(SettingsStore.DefaultDirectory, "tips.json")));
     private readonly AppTipLibrary _appTips = new();
@@ -86,6 +87,7 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
         _context.Register(new ClipboardSource(platform, () => _window.Clipboard));
         _systemState = new SystemStateSource(platform, () => _settings);
         _context.Register(_systemState);
+        _context.Register(_officeBridge);
         _context.Signal += OnContextSignal;
 
         _presence = new PresenceMonitor(platform);
@@ -277,8 +279,11 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     /// </summary>
     private void ForgetWhatIsNoLongerAllowed()
     {
-        var habits = (TipEngine.EnabledGroups(_settings) & TipGroup.Habits) != 0 && !_settings.IsObservingPaused(DateTime.Now);
-        _usage.Forget(apps: !habits || !_settings.WatchActiveApp, copies: !habits || !_settings.WatchClipboard);
+        var paused = _settings.IsObservingPaused(DateTime.Now);
+        var groups = TipEngine.EnabledGroups(_settings);
+        var habits = (groups & TipGroup.Habits) != 0 && !paused;
+        _usage.Forget(apps: !habits || !_settings.WatchActiveApp, copies: !habits || !_settings.WatchClipboard,
+            office: (groups & TipGroup.Office) == 0 || paused);
     }
 
     /// <summary>
@@ -330,6 +335,9 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
     /// <summary>Why the ask shortcut isn't working (taken by another app, not on Windows), or null.</summary>
     public string? HotkeyProblem => _hotkey?.Problem;
 
+    /// <summary>Why the Word add-in bridge isn't listening, or null.</summary>
+    public string? OfficeBridgeProblem => _officeBridge.Problem;
+
     /// <summary>Why the pause shortcut isn't working, or null.</summary>
     public string? PauseHotkeyProblem => _pauseHotkey?.Problem;
 
@@ -378,8 +386,9 @@ public sealed class PastyCompanion : IPastyHost, IDisposable
 
     private void OnContextSignal(ContextSignal signal)
     {
-        // Counted whether or not Pasty can talk right now; only kept while habit tips are on.
-        if ((TipEngine.EnabledGroups(_settings) & TipGroup.Habits) != 0)
+        // Counted whether or not Pasty can talk right now; only kept while the matching tips are on.
+        var groups = TipEngine.EnabledGroups(_settings);
+        if ((groups & (signal.Kind == ContextKind.Office ? TipGroup.Office : TipGroup.Habits)) != 0)
             _usage.Record(signal, DateTime.Now);
 
         if (!CanVolunteer()) return;

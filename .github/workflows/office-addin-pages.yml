@@ -1,0 +1,49 @@
+# Publishes the Pasty for Word add-in (office-addin/) to GitHub Pages at
+# https://thestickybullgod.github.io/pasty-the-desktop-companion/office/
+# One-time setup: repo Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Word add-in → GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["office-addin/**", ".github/workflows/office-addin-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test office-addin/
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the add-in (without its tests)
+        run: |
+          mkdir -p site/office
+          cp -r office-addin/manifest.xml office-addin/taskpane.html office-addin/taskpane.css office-addin/taskpane.js office-addin/assets site/office/
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pasty for Word</title>
+    <!-- Office.js, from Microsoft's CDN: required by every Office add-in. Nothing else is loaded from elsewhere. -->
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <link rel="stylesheet" href="taskpane.css" />
+    <script src="taskpane.js" defer></script>
+</head>
+<body>
+    <header>
+        <img src="assets/icon-64.png" alt="" width="40" height="40" />
+        <div>
+            <h1>Pasty for Word</h1>
+            <p id="connection" class="status">Looking for Pasty…</p>
+        </div>
+    </header>
+
+    <section>
+        <h2>What I noticed</h2>
+        <ul id="noticed"><li class="muted">Nothing yet. Keep writing!</li></ul>
+    </section>
+
+    <section class="controls">
+        <label><input type="checkbox" id="startup" /> Start with Word</label>
+        <p class="muted small">Keeps noticing in the background whenever Word opens a document, even with this pane closed.</p>
+        <button id="pause" type="button">Pause noticing</button>
+    </section>
+
+    <footer>
+        <p class="small">
+            <strong>Private by design.</strong> This add-in reads your document only inside Word, to notice its shape:
+            a greeting at the top, headings, tables, empty lines, the word count. It sends Pasty, running on this
+            computer, a short label like "letter". Never your text, title or file name, and nothing goes anywhere else.
+        </p>
+        <p class="small muted">Pasty needs Tips and the Word add-in switched on in Settings → Awareness &amp; privacy.</p>
+    </footer>
+</body>
+</html>

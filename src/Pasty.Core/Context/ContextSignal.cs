@@ -4,6 +4,8 @@ public enum ContextKind
 {
     ActiveApp,
     Clipboard,
+    /// <summary>A label from the Pasty add-in in Word (e.g. "word.letter"). Never document text.</summary>
+    Office,
 }
 
 /// <summary>

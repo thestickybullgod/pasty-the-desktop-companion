@@ -45,6 +45,12 @@ hour). Unknown values are null and never trigger a tip. `TipEngine` paces them: 
 gap that doubles while tips keep being waved away, per-tip cooldowns, "not now" and "never". Only tip ids
 and times are persisted (`tips.json`).
 
+**Word add-in.** `office-addin/` is an Office.js add-in served from GitHub Pages. It reduces the document to
+ids from `WordSignals` inside Word and POSTs them to `OfficeBridge` (`http://localhost:29817`, with two fallback ports), an
+`IContextSource` like the others: consented by `WordAddin`, stopped by pausing. `OfficeBridgePolicy` (in Core,
+tested) accepts only the add-in's origin, answers Chromium's private-network preflight, caps bodies at 1 KB and
+drops unknown ids. See [WORD-ADDIN.md](WORD-ADDIN.md).
+
 **Cheap enough to run all day.** `PastyAnimator` reports a `RecommendedFps` (8 asleep, 20 idle,
 30–40 while active) and the avatar's frame timer follows it; animation stops entirely while hidden.
 Presence and context sources poll cheap OS counters every few seconds. Shuffle bags stop repetition;

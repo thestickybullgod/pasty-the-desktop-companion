@@ -93,6 +93,11 @@ public sealed class PastySettings
     public bool TipsPower { get; set; } = true;
     /// <summary>App switching, long stretches, copying. Needs app awareness and/or copy reactions to be on.</summary>
     public bool TipsHabits { get; set; } = true;
+    /// <summary>
+    /// Listen (on localhost only) for the Pasty add-in in Word, which sends labels like "letter", never text.
+    /// Off by default; only matters when tips are on.
+    /// </summary>
+    public bool WordAddin { get; set; }
     /// <summary>At most this many tips a day.</summary>
     public int TipsPerDay { get; set; } = 3;
 

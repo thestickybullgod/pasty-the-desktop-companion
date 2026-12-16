@@ -18,7 +18,8 @@ same computer, only a short label such as `word.letter`. See [the design](../doc
    - **Word for Windows without that option:** put `manifest.xml` in a shared folder, add the folder's network
      path under File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs (tick
      "Show in Menu"), restart Word, then Home → Add-ins → Shared Folder.
-3. Click **Pasty** on the Home tab. The pane should say **Connected to Pasty**. Tick **Start with Word** so it
+3. Click **Pasty** on the Home tab. In newer versions of Word it may only be listed under
+   Home → **Add-ins** until you open it once. The pane should say **Connected to Pasty**. Tick **Start with Word** so it
    keeps noticing in the background, even with the pane closed.
 
 ## What it notices
